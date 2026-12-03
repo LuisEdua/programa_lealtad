@@ -5,7 +5,8 @@ Cambios pedidos después del cierre.
 ## Qué se hizo
 
 - **Clientes** (`/panel/clientes`): muestra a **todos** los clientes, 25 por página, en orden alfabético. La búsqueda filtra sobre ellos y se conserva al cambiar de página (`?q=ma&pagina=2`). Ya no hay tope de 50.
-- **Inicio** (`/panel`): el "Top 10 por puntos" ahora es el **ranking completo**, de 10 en 10. La página 1 es exactamente el top 10 que pide el PDF. Los tres primeros lugares llevan medalla.
+- **Inicio** (`/panel`): muestra **solo el top 10 por puntos**, sin paginación. Los tres primeros lugares llevan medalla.
+  (Primero se paginó el ranking completo; después se pidió volver a solo los 10 con más puntos.)
 - **Después de cada sincronización:**
   - la respuesta de `POST /api/panel/sync` (y la del cron) trae `clientes: { data, meta }`, la página 1 con los puntos recién recalculados;
   - las demás páginas salen de la ruta nueva `GET /api/panel/clientes?page=N&per_page=M`;
@@ -66,7 +67,7 @@ npm test
 
 Con `npm run dev`:
 
-1. **Inicio**: abajo del ranking, "Siguiente →" lleva a los lugares 11–20.
+1. **Inicio**: la tabla muestra exactamente 10 clientes, sin controles de paginación.
 2. **Clientes**: busca "ma" y pasa a la página 2. La búsqueda se mantiene.
 3. **En riesgo**: 12 páginas (279 clientes). **Cumpleaños**: "Próximo mes" y "Al corte del PDF" (15).
 4. **Sincronización → Sincronizar ahora**: al terminar aparece "Clientes actualizados" (1–100 de 1,000). "Siguiente →" carga 101–200.
@@ -89,7 +90,7 @@ Con `npm run dev`:
   | En riesgo / cumpleaños en esa lista | 279 / 15 |
   | Sincronizar desde la pantalla | Corrida de 76 requests en 22 s; tabla 1–100 de 1,000; "Siguiente" muestra 101–200 |
   | Clientes `?q=ma&pagina=2` | 26–50 de 255; los enlaces conservan `q` |
-  | Ranking `?pagina=2` | Lugares 11–20 de 1,000 |
+  | Ranking `?pagina=2` | Lugares 11–20 de 1,000 (ya no aplica: Inicio volvió a solo el top 10) |
   | Cumpleaños "Próximo mes" (2 dic 2026 – 2 ene 2027) | 84 clientes en 4 páginas, mismos ids y orden que una consulta SQL escrita aparte |
   | Cumpleaños "Al corte del PDF" | 15, igual a SQL y a la API de validación |
   | En riesgo, todas las páginas juntas | 279 en 12 páginas, igual a SQL; `?pagina=999` muestra el aviso vacío y `?pagina=abc` la página 1 |

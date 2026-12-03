@@ -9,7 +9,7 @@ Los datos vienen de [fakeapi.dev](https://fakeapi.dev). Una sincronización diar
 
 | Parte | Qué hace |
 |---|---|
-| Panel interno `/panel` | Resumen por nivel y ranking por puntos paginado (la página 1 es el top 10). Lista de clientes paginada con búsqueda, ficha del cliente, listas paginadas de riesgo y cumpleaños (de hoy a un mes, o la ventana del PDF), exportación CSV. Catálogo de recompensas, canjes y cupones. Usuarios, roles, tokens de API y sincronización. Cada pantalla y cada acción exige su permiso. |
+| Panel interno `/panel` | Resumen por nivel y top 10 por puntos. Lista de clientes paginada con búsqueda, ficha del cliente, listas paginadas de riesgo y cumpleaños (de hoy a un mes, o la ventana del PDF), exportación CSV. Catálogo de recompensas, canjes y cupones. Usuarios, roles, tokens de API y sincronización. Cada pantalla y cada acción exige su permiso. |
 | Portal del cliente `/portal` | Muestra puntos disponibles, nivel y cuánto falta para el siguiente, historial, catálogo con el motivo si no puede canjear, sus canjes y sus cupones. |
 | Endpoints de validación `/api/fidelizacion/*` | Formato exacto de la sección 6, con token Bearer y CORS. |
 | Sincronización | Vercel Cron diario, más un botón manual con permiso. Pagina, maneja el 429, es idempotente y deja registrada cada corrida. |

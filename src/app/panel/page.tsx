@@ -1,27 +1,25 @@
 import Link from "next/link";
-import { Paginacion } from "@/components/paginacion";
 import { entero } from "@/lib/formato";
-import { numeroDePagina } from "@/lib/paginacion";
 import { listarClientes, obtenerResumen } from "@/modules/clientes/consultas";
 import { DESCRIPCION_PERMISOS, PERMISOS } from "@/modules/permisos/catalogo";
 import { requerirUsuario } from "@/modules/permisos/guardas";
 import { NIVELES } from "@/modules/puntos/reglas";
 
-const POR_PAGINA = 10; // la página 1 es exactamente el "top 10 por puntos" del PDF
+const TOP = 10; // el "top 10 por puntos" del PDF
 
-// Inicio del panel: el resumen (clientes por nivel y ranking por puntos, paginado) si el
-// usuario tiene "ver_resumen"; si no, solo su nombre y sus permisos.
-export default async function InicioPanel({ searchParams }: { searchParams: Promise<{ pagina?: string | string[] }> }) {
+// Inicio del panel: el resumen (clientes por nivel y los 10 con más puntos) si el usuario
+// tiene "ver_resumen"; si no, solo su nombre y sus permisos.
+export default async function InicioPanel() {
   const usuario = await requerirUsuario();
   const puedeVerResumen = usuario.permisos.has(PERMISOS.VER_RESUMEN);
   const puedeVerCliente = usuario.permisos.has(PERMISOS.BUSCAR_CLIENTE);
-  const pagina = numeroDePagina((await searchParams).pagina);
 
   // Las consultas solo se ejecutan con el permiso: sin él, los datos ni siquiera se leen.
   const [resumen, ranking] = puedeVerResumen
     ? await Promise.all([
         obtenerResumen(),
-        listarClientes({ orden: "puntos", paginacion: { page: pagina, perPage: POR_PAGINA } }),
+        // Solo la primera "página" de 10: empate en puntos → menor id primero.
+        listarClientes({ orden: "puntos", paginacion: { page: 1, perPage: TOP } }),
       ])
     : [null, null];
 
@@ -54,7 +52,7 @@ export default async function InicioPanel({ searchParams }: { searchParams: Prom
             ))}
           </div>
 
-          <h2>{pagina === 1 ? "Top 10 por puntos" : "Ranking por puntos"}</h2>
+          <h2>Top 10 por puntos</h2>
           <div className="tabla">
             <table>
               <thead>
@@ -67,7 +65,7 @@ export default async function InicioPanel({ searchParams }: { searchParams: Prom
               </thead>
               <tbody>
                 {ranking.filas.map((c, i) => {
-                  const lugar = (pagina - 1) * POR_PAGINA + i + 1;
+                  const lugar = i + 1;
                   return (
                     <tr key={c.id}>
                       <td>
@@ -84,7 +82,6 @@ export default async function InicioPanel({ searchParams }: { searchParams: Prom
               </tbody>
             </table>
           </div>
-          <Paginacion ruta="/panel" meta={ranking.meta} />
         </>
       )}
 
