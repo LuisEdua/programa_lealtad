@@ -25,10 +25,11 @@ export function AplicarCupon() {
     evento.preventDefault();
     const form = evento.currentTarget;
     const codigo = String(new FormData(form).get("codigo") ?? "");
-    const r = await llamarApi<{ canjeId: number }>("/api/panel/cupones/aplicar", "POST", { codigo });
+    const r = await llamarApi<{ canjeId: number | null }>("/api/panel/cupones/aplicar", "POST", { codigo });
     if (!r.ok) return setMensaje({ ok: false, texto: r.error });
     form.reset();
-    setMensaje({ ok: true, texto: `Cupón aplicado (canje #${r.datos.canjeId}).` });
+    const deDonde = r.datos.canjeId === null ? "cupón de regalo" : `canje #${r.datos.canjeId}`;
+    setMensaje({ ok: true, texto: `Cupón aplicado (${deDonde}).` });
     router.refresh();
   }
 

@@ -1,15 +1,19 @@
 import { entero, ESTADO_CANJE, ESTADO_CUPON } from "@/lib/formato";
 import { requerirCliente } from "@/modules/portal/guardas";
+import { CuponesRegalo } from "@/components/cupones-regalo";
 import { listarCanjes } from "@/modules/recompensas/canje";
+import { listarCuponesDeRegalo } from "@/modules/recompensas/regalos";
 
-// Canjes y cupones del cliente de la sesión (filtrados por SU clientId, nunca por uno de la URL).
+// Canjes, cupones y cupones de regalo del cliente de la sesión (filtrados por SU clientId, nunca por uno de la URL).
 export default async function PaginaMisCanjes() {
   const { clientId } = await requerirCliente();
-  const canjes = await listarCanjes({ clientId });
+  const [canjes, regalos] = await Promise.all([listarCanjes({ clientId }), listarCuponesDeRegalo(clientId)]);
 
   return (
     <>
       <h1>Mis canjes</h1>
+      <CuponesRegalo cupones={regalos} titulo="Cupones de regalo" />
+      {regalos.length > 0 && <h2>Canjes</h2>}
       {canjes.length === 0 ? (
         <p>Todavía no has canjeado nada.</p>
       ) : (

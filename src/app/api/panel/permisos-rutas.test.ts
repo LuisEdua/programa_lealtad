@@ -1,5 +1,5 @@
 /**
- * Matriz de permisos de las rutas del panel (fases 3, 4, 6, 7 y paginación de clientes): cada rol inicial contra cada ruta.
+ * Matriz de permisos de las rutas del panel (fases 3, 4, 6, 7, 12 y paginación de clientes): cada rol inicial contra cada ruta.
  *
  * Se simula el usuario en sesión (sin base de datos). Para los roles que SÍ
  * tienen permiso se manda un cuerpo o un id inválido: la ruta responde 400/404
@@ -38,6 +38,8 @@ const cancelar = await import("./canjes/[id]/cancelar/route");
 const aplicar = await import("./cupones/aplicar/route");
 const acceso = await import("./clientes/[id]/acceso/route");
 const listaClientes = await import("./clientes/route");
+const regalo = await import("./cupones/regalo/route");
+const importar = await import("./recompensas/importar/route");
 
 type Llamada = (req: Request, ctx: { params: Promise<{ id: string }> }) => Promise<Response>;
 
@@ -57,7 +59,29 @@ const RUTAS: { nombre: string; permiso: Permiso; metodo: string; llamar: Llamada
   { nombre: "POST /canjes/:id/cancelar", permiso: PERMISOS.GESTIONAR_CANJES, metodo: "POST", llamar: cancelar.POST },
   { nombre: "POST /cupones/aplicar", permiso: PERMISOS.GESTIONAR_CANJES, metodo: "POST", llamar: aplicar.POST },
   { nombre: "POST /clientes/:id/acceso", permiso: PERMISOS.GESTIONAR_ACCESO_PORTAL, metodo: "POST", llamar: acceso.POST },
+  // Fase 12
+  { nombre: "POST /cupones/regalo", permiso: PERMISOS.ENVIAR_CUPONES, metodo: "POST", llamar: regalo.POST },
 ];
+
+// Fase 12: la importación y el envío de regalos se simulan (no hay base ni fakeapi en las pruebas).
+const fase12 = vi.hoisted(() => ({
+  importar: async (): Promise<unknown> => ({ descargados: 0, nuevos: 0, yaExistian: 0, descartados: 0, requests: 0 }),
+  regalosPedidos: [] as { origen: string; rewardId: number; clientIds: number[] }[],
+}));
+vi.mock("@/lib/auditoria", () => ({ registrarAuditoria: async () => undefined }));
+vi.mock("@/modules/recompensas/importar-productos", () => ({ importarProductos: () => fase12.importar() }));
+vi.mock("@/modules/recompensas/regalos", () => ({
+  ORIGENES_REGALO: ["riesgo", "cumpleanos"],
+  enviarCuponesDeRegalo: async (d: { origen: string; rewardId: number; clientIds: number[] }) => {
+    fase12.regalosPedidos.push(d);
+    return { recompensa: "X", enLista: d.clientIds.length, enviados: d.clientIds.length, omitidos: 0, venceEl: null };
+  },
+}));
+vi.mock("@/modules/clientes/consultas", () => ({
+  listarEnRiesgo: async () => [{ id: 7 }, { id: 8 }],
+  listarCumpleanos: async () => [{ id: 9 }],
+  ventanaDeCumpleanos: () => ({ desde: "2026-12-03", hasta: "2027-01-03" }),
+}));
 
 // La sincronización no tiene cuerpo que validar; se prueba aparte con un ejecutor simulado.
 vi.mock("@/modules/sync/ejecutar", () => ({
@@ -211,4 +235,61 @@ describe("POST /api/panel/clientes/:id/acceso: opción de correo", () => {
       expect((await llamar(cuerpo)).status).toBe(400);
     });
   }
+});
+
+describe("POST /api/panel/recompensas/importar (fase 12)", () => {
+  it("401 sin sesión", async () => {
+    sesion.usuario = null;
+    expect((await importar.POST(peticion("POST"), ctx)).status).toBe(401);
+  });
+
+  for (const rolInicial of ROLES_INICIALES) {
+    const puede = rolInicial.permisos.includes(PERMISOS.GESTIONAR_CATALOGO);
+    it(`${rolInicial.nombre} → ${puede ? "200" : "403"}`, async () => {
+      sesion.usuario = usuarioDeRol(rolInicial.permisos);
+      expect((await importar.POST(peticion("POST"), ctx)).status).toBe(puede ? 200 : 403);
+    });
+  }
+
+  it("si fakeapi.dev falla responde 502 con el motivo (sin la API key)", async () => {
+    const { ErrorFuente } = await import("@/modules/sync/cliente-fakeapi");
+    fase12.importar = async () => {
+      throw new ErrorFuente("fakeapi.dev respondió 401 en /products");
+    };
+    sesion.usuario = usuarioDeRol([PERMISOS.GESTIONAR_CATALOGO]);
+    const r = await importar.POST(peticion("POST"), ctx);
+    expect(r.status).toBe(502);
+    expect((await r.json()).error).toContain("401");
+  });
+});
+
+describe("POST /api/panel/cupones/regalo: la lista la arma el servidor (fase 12)", () => {
+  const conCuerpo = (cuerpo: unknown) =>
+    new Request("http://localhost:3000/api/panel/cupones/regalo", {
+      method: "POST",
+      headers: { host: "localhost:3000", "content-type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+
+  beforeEach(() => {
+    fase12.regalosPedidos = [];
+    sesion.usuario = usuarioDeRol([PERMISOS.ENVIAR_CUPONES]);
+  });
+
+  it("riesgo: envía a los clientes de listarEnRiesgo", async () => {
+    const r = await regalo.POST(conCuerpo({ lista: "riesgo", rewardId: 3 }), ctx);
+    expect(r.status).toBe(200);
+    expect(fase12.regalosPedidos).toEqual([{ origen: "riesgo", rewardId: 3, clientIds: [7, 8] }]);
+  });
+
+  it("cumpleaños: envía a los clientes de listarCumpleanos", async () => {
+    await regalo.POST(conCuerpo({ lista: "cumpleanos", vista: "corte", rewardId: 3 }), ctx);
+    expect(fase12.regalosPedidos[0]?.clientIds).toEqual([9]);
+  });
+
+  it("no acepta ids de clientes en el cuerpo (400) ni una lista desconocida", async () => {
+    expect((await regalo.POST(conCuerpo({ lista: "riesgo", rewardId: 3, clientIds: [1] }), ctx)).status).toBe(400);
+    expect((await regalo.POST(conCuerpo({ lista: "todos", rewardId: 3 }), ctx)).status).toBe(400);
+    expect(fase12.regalosPedidos).toHaveLength(0);
+  });
 });

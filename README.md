@@ -194,6 +194,8 @@ erDiagram
     clients ||--o{ redemptions : "canjeó"
     rewards ||--o{ redemptions : "se canjea en"
     redemptions ||--o| coupons : "emite (descuentos)"
+    clients ||--o{ coupons : "recibe (canje o regalo)"
+    rewards ||--o{ coupons : "da el descuento"
 
     roles {
         serial id PK
@@ -309,7 +311,10 @@ erDiagram
     }
     coupons {
         serial id PK
-        int redemption_id FK,UK
+        int redemption_id FK,UK "null si es de regalo"
+        int client_id FK
+        int reward_id FK
+        varchar origin "canje | riesgo | cumpleanos"
         varchar code UK "LEAL-XXXX-XXXX"
         varchar status "active | used | expired | cancelled"
         date expires_at
@@ -360,7 +365,9 @@ Lo que se encontró en los datos reales de la fuente (pedidos inexistentes, tipo
 | Bloqueo temporal tras intentos fallidos (equipo y clientes) | Hecho |
 | Reporte de datos inconsistentes de la fuente | Hecho ([docs/inconsistencias.md](docs/inconsistencias.md)) |
 | Sincronización incremental | Parcial: siempre descarga todo (76 requests), pero solo escribe y recalcula lo que cambió |
-| Mensaje sugerido con cupón, importar `/products`, notificaciones en el portal | No se hizo |
+| Cupón de regalo a clientes en riesgo o de cumpleaños | Hecho: botón en cada lista, se ve en el portal y se imprime en el log ([fase 12](docs/fases/12_cupones_regalo_y_productos.md)) |
+| Importar `/products` al catálogo | Hecho: botón en Recompensas, entran inactivos ([fase 12](docs/fases/12_cupones_regalo_y_productos.md)) |
+| Notificaciones en el portal | No se hizo |
 
 ## API del panel: clientes paginados
 
@@ -406,7 +413,7 @@ Sin token, o con uno inválido o revocado, responden 401. Por defecto las listas
 npm test
 ```
 
-Son unas 300 pruebas y no necesitan base de datos. Cubren:
+Son unas 380 pruebas y no necesitan base de datos. Cubren:
 
 - las reglas de puntos con sus fronteras (nivel, corte, 90 días, zona horaria, reembolsos);
 - la lectura de la fuente y los reintentos ante 429;
@@ -431,7 +438,7 @@ src/
     sync/          cliente de fakeapi.dev, validación y guardado
     puntos/        reglas de la sección 4 y recálculo
     clientes/      consultas del panel y de la API
-    recompensas/   catálogo, canje y cupones
+    recompensas/   catálogo, canje, cupones, cupones de regalo e importación de /products
     portal/        cuentas, login y sesión del cliente
     validacion/    token Bearer, CORS y formato de la sección 6
     correo/        envío con Brevo, plantillas y entrega de contraseñas

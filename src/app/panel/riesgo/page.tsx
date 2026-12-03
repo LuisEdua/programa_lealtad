@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { EnviarCupones } from "@/components/enviar-cupones";
 import { Paginacion } from "@/components/paginacion";
 import { entero } from "@/lib/formato";
 import { numeroDePagina, paginar } from "@/lib/paginacion";
 import { listarEnRiesgo } from "@/modules/clientes/consultas";
 import { PERMISOS } from "@/modules/permisos/catalogo";
 import { requerirPermiso } from "@/modules/permisos/guardas";
+import { descuentosParaRegalar } from "@/modules/recompensas/regalos";
 
 const POR_PAGINA = 25;
 
@@ -19,6 +21,8 @@ export default async function PaginaRiesgo({
   const { pagina } = await searchParams;
   const { data: filas, meta } = paginar(await listarEnRiesgo(), { page: numeroDePagina(pagina), perPage: POR_PAGINA });
   const puedeVerCliente = usuario.permisos.has(PERMISOS.BUSCAR_CLIENTE);
+  // El botón solo se muestra con el permiso; la API lo vuelve a revisar (403).
+  const descuentos = usuario.permisos.has(PERMISOS.ENVIAR_CUPONES) ? await descuentosParaRegalar() : null;
 
   return (
     <>
@@ -36,6 +40,8 @@ export default async function PaginaRiesgo({
           </a>
         )}
       </div>
+
+      {descuentos && <EnviarCupones lista="riesgo" total={meta.total} descuentos={descuentos} />}
 
       {filas.length === 0 ? (
         <p className="vacio">{meta.total === 0 ? "No hay clientes en riesgo." : "No hay clientes en esta página."}</p>

@@ -17,6 +17,8 @@ erDiagram
     clients ||--o{ redemptions : "canjeó"
     rewards ||--o{ redemptions : "se canjea en"
     redemptions ||--o| coupons : "emite (descuentos)"
+    clients ||--o{ coupons : "recibe (canje o regalo)"
+    rewards ||--o{ coupons : "da el descuento"
 
     roles {
         serial id PK
@@ -132,7 +134,10 @@ erDiagram
     }
     coupons {
         serial id PK
-        int redemption_id FK,UK
+        int redemption_id FK,UK "null si es de regalo"
+        int client_id FK
+        int reward_id FK
+        varchar origin "canje | riesgo | cumpleanos"
         varchar code UK "LEAL-XXXX-XXXX"
         varchar status "active | used | expired | cancelled"
         date expires_at

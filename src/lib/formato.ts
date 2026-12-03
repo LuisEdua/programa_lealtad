@@ -58,3 +58,10 @@ export const ESTADO_CUPON: Record<string, string> = {
   expired: "Vencido",
   cancelled: "Cancelado",
 };
+
+/** De qué lista salió un cupón de regalo. */
+export const ORIGEN_CUPON: Record<string, string> = {
+  canje: "Canje",
+  riesgo: "Te extrañamos",
+  cumpleanos: "Cumpleaños",
+};

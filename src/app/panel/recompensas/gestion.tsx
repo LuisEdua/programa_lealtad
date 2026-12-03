@@ -176,6 +176,48 @@ function Formulario(props: { inicial?: RecompensaFila; alTerminar: () => void })
   );
 }
 
+type ResultadoImportacion = { descargados: number; nuevos: number; yaExistian: number; descartados: number };
+
+/** Botón "Importar productos de fakeapi.dev": agrega los que falten, inactivos. */
+export function ImportarProductos() {
+  const router = useRouter();
+  const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [importando, setImportando] = useState(false);
+
+  async function importar() {
+    if (!confirm("Se descargará el catálogo de productos de fakeapi.dev y se agregarán los que falten, inactivos. ¿Continuar?")) {
+      return;
+    }
+    setMensaje(null);
+    setImportando(true);
+    const r = await llamarApi<ResultadoImportacion>("/api/panel/recompensas/importar", "POST");
+    setImportando(false);
+    if (!r.ok) return setMensaje({ ok: false, texto: r.error });
+    const { nuevos, yaExistian, descartados } = r.datos;
+    setMensaje({
+      ok: true,
+      texto:
+        `${nuevos} producto(s) nuevos, inactivos: actívalos en "Editar" para mostrarlos en el portal. ` +
+        `${yaExistian} ya estaban` +
+        (descartados > 0 ? `; ${descartados} no se pudieron leer.` : "."),
+    });
+    router.refresh();
+  }
+
+  return (
+    <div className="fila-formulario">
+      <button type="button" className="secundario" onClick={importar} disabled={importando}>
+        {importando ? "Importando…" : "Importar productos de fakeapi.dev"}
+      </button>
+      {mensaje && (
+        <p className={mensaje.ok ? "exito" : "error"} role="status">
+          {mensaje.texto}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function GestionRecompensas(props: { recompensas: RecompensaFila[] }) {
   // null = sin formulario; "nueva" = alta; un número = edición de ese id.
   const [editando, setEditando] = useState<"nueva" | number | null>(null);
@@ -212,7 +254,7 @@ export function GestionRecompensas(props: { recompensas: RecompensaFila[] }) {
             <tr key={r.id} className={r.isActive ? "" : "inactivo"}>
               <td>{r.id}</td>
               <td>
-                {/* eslint-disable-next-line @next/next/no-img-element -- miniatura de Vercel Blob */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- miniatura de Vercel Blob o del producto importado */}
                 {r.photoUrl ? <img src={r.photoUrl} alt="" className="miniatura" /> : "—"}
               </td>
               <td>

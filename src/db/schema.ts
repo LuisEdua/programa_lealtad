@@ -341,7 +341,9 @@ export const rewards = pgTable(
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
   },
-  () => [
+  (t) => [
+    // Un producto de fakeapi.dev se importa una sola vez (varios null sí se permiten).
+    uniqueIndex("rewards_source_product_id_key").on(t.sourceProductId),
     check("rewards_type_check", sql`type in ('product', 'discount')`),
     check("rewards_points_required_check", sql`points_required > 0`),
     check("rewards_stock_check", sql`stock is null or stock >= 0`),
@@ -397,10 +399,17 @@ export const coupons = pgTable(
   "coupons",
   {
     id: serial("id").primaryKey(),
+    // null en los cupones de regalo (no salen de un canje de puntos).
     redemptionId: integer("redemption_id")
-      .notNull()
       .unique() // un cupón por canje
       .references(() => redemptions.id),
+    clientId: integer("client_id")
+      .notNull()
+      .references(() => clients.id),
+    rewardId: integer("reward_id") // el descuento que da el cupón
+      .notNull()
+      .references(() => rewards.id),
+    origin: varchar("origin", { length: 20 }).notNull().default("canje"), // canje | riesgo | cumpleanos
     code: varchar("code", { length: 20 }).notNull().unique(),
     status: varchar("status", { length: 20 }).notNull().default("active"),
     expiresAt: date("expires_at").notNull(),
@@ -408,7 +417,11 @@ export const coupons = pgTable(
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
   },
-  () => [
+  (t) => [
+    index("coupons_client_id_idx").on(t.clientId),
+    check("coupons_origin_check", sql`origin in ('canje', 'riesgo', 'cumpleanos')`),
+    // Solo los cupones de un canje tienen canje; los de regalo, no.
+    check("coupons_redemption_check", sql`(origin = 'canje') = (redemption_id is not null)`),
     check("coupons_code_check", sql`code ~ '^LEAL-[A-Z0-9]{4}-[A-Z0-9]{4}$'`),
     check("coupons_status_check", sql`status in ('active', 'used', 'expired', 'cancelled')`),
     check("coupons_used_check", sql`status <> 'used' or used_at is not null`),

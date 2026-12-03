@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { EnviarCupones } from "@/components/enviar-cupones";
 import { Paginacion } from "@/components/paginacion";
 import { entero, fechaLarga } from "@/lib/formato";
 import { numeroDePagina, paginar } from "@/lib/paginacion";
 import { listarCumpleanos, ventanaDeCumpleanos } from "@/modules/clientes/consultas";
 import { PERMISOS } from "@/modules/permisos/catalogo";
 import { requerirPermiso } from "@/modules/permisos/guardas";
+import { descuentosParaRegalar } from "@/modules/recompensas/regalos";
 
 const POR_PAGINA = 25;
 
@@ -26,6 +28,8 @@ export default async function PaginaCumpleanos({
     perPage: POR_PAGINA,
   });
   const puedeVerCliente = usuario.permisos.has(PERMISOS.BUSCAR_CLIENTE);
+  // El botón solo se muestra con el permiso; la API lo vuelve a revisar (403).
+  const descuentos = usuario.permisos.has(PERMISOS.ENVIAR_CUPONES) ? await descuentosParaRegalar() : null;
   const parametros: Record<string, string> = esCorte ? { vista: "corte" } : {};
 
   return (
@@ -56,6 +60,10 @@ export default async function PaginaCumpleanos({
           Al corte del PDF (30 abr – 7 may)
         </Link>
       </nav>
+
+      {descuentos && (
+        <EnviarCupones lista="cumpleanos" vista={esCorte ? "corte" : "mes"} total={meta.total} descuentos={descuentos} />
+      )}
 
       {filas.length === 0 ? (
         <p className="vacio">{meta.total === 0 ? "Nadie cumple años en este periodo." : "No hay clientes en esta página."}</p>

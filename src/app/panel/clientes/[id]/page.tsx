@@ -7,6 +7,8 @@ import { requerirPermiso } from "@/modules/permisos/guardas";
 import { correoConfigurado } from "@/modules/correo/brevo";
 import { estadoAccesoPortal } from "@/modules/portal/acceso";
 import { listarCanjes } from "@/modules/recompensas/canje";
+import { listarCuponesDeRegalo } from "@/modules/recompensas/regalos";
+import { CuponesRegalo } from "@/components/cupones-regalo";
 import { AccesoPortal } from "./acceso-portal";
 
 // Ficha de un cliente: datos, puntos, nivel e historial (permiso "buscar_cliente").
@@ -23,7 +25,7 @@ export default async function PaginaCliente({ params }: { params: Promise<{ id: 
   const montos = verMontos ? await obtenerMontosCliente(cliente.id) : null;
   const gestionaAcceso = usuario.permisos.has(PERMISOS.GESTIONAR_ACCESO_PORTAL);
   const acceso = gestionaAcceso ? await estadoAccesoPortal(cliente.id) : null;
-  const canjes = await listarCanjes({ clientId: cliente.id });
+  const [canjes, regalos] = await Promise.all([listarCanjes({ clientId: cliente.id }), listarCuponesDeRegalo(cliente.id)]);
 
   return (
     <>
@@ -109,6 +111,8 @@ export default async function PaginaCliente({ params }: { params: Promise<{ id: 
           </tbody>
         </table>
       )}
+
+      <CuponesRegalo cupones={regalos} titulo="Cupones de regalo" />
 
       <h2>Historial de puntos</h2>
       {cliente.movimientos.length === 0 ? (

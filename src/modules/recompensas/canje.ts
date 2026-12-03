@@ -118,7 +118,13 @@ export async function canjear(clientId: number, rewardId: number): Promise<Resul
       // 31^8 ≈ 850 mil millones de códigos: un choque es casi imposible, y si pasa,
       // el UNIQUE de `code` hace fallar toda la transacción (no queda nada a medias).
       cupon = { codigo: generarCodigoCupon(), venceEl: venceEl(hoy, recompensa.validityDays ?? 1) };
-      await tx.insert(coupons).values({ redemptionId: canje!.id, code: cupon.codigo, expiresAt: cupon.venceEl });
+      await tx.insert(coupons).values({
+        redemptionId: canje!.id,
+        clientId,
+        rewardId,
+        code: cupon.codigo,
+        expiresAt: cupon.venceEl,
+      });
     }
 
     return {
@@ -202,8 +208,11 @@ export async function entregarCanje(canjeId: number): Promise<void> {
   });
 }
 
-/** Aplica (marca como usado) un cupón vigente, buscado por su código. */
-export async function aplicarCupon(codigo: string): Promise<{ canjeId: number }> {
+/**
+ * Aplica (marca como usado) un cupón vigente, buscado por su código. Sirve igual para los
+ * cupones de un canje y para los de regalo (estos no tienen canje: `canjeId` es null).
+ */
+export async function aplicarCupon(codigo: string): Promise<{ cuponId: number; canjeId: number | null }> {
   const hoy = hoyEnMexico();
   return getDb().transaction(async (tx) => {
     const [cupon] = await tx
@@ -225,7 +234,7 @@ export async function aplicarCupon(codigo: string): Promise<{ canjeId: number }>
       .update(coupons)
       .set({ status: "used", usedAt: new Date(), updatedAt: new Date() })
       .where(eq(coupons.id, cupon.id));
-    return { canjeId: cupon.redemptionId };
+    return { cuponId: cupon.id, canjeId: cupon.redemptionId };
   });
 }
 

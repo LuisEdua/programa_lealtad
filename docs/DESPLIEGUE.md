@@ -97,6 +97,9 @@ Sustituye `https://<tu-app>.vercel.app` por tu URL.
 - [ ] **Sincronización → Sincronizar ahora**. Debe terminar en `success` en unos 20–30 s, con unos 76 requests, 1,000 clientes, 3,047 pedidos y 3,475 pagos.
 - [ ] **Inicio**: Bronce 505 · Plata 427 · Oro 68.
 - [ ] **En riesgo**: 279 (12 páginas). **Cumpleaños → pestaña "Al corte del PDF"**: 15. La pestaña "Próximo mes" depende de la fecha de hoy.
+- [ ] **Recompensas → Importar productos de fakeapi.dev** (fase 12): 1,000 nuevos, inactivos. Activa los que quieras ofrecer.
+- [ ] **Roles → Gerente**: agrégale el permiso "Enviar cupones de regalo" (en una base que ya existe, el seed solo se lo da al Administrador).
+- [ ] Con un descuento activo, **En riesgo → Enviar a los 279** y revisa en Vercel *Logs* las líneas "Cupón de regalo". Un segundo envío debe omitirlos.
 - [ ] **Settings → Cron Jobs → Run** (botón de Vercel): crea otra corrida con origen `cron` y 0 cambios en puntos (idempotente).
 - [ ] El cron rechaza a extraños. Debe responder **401**:
 

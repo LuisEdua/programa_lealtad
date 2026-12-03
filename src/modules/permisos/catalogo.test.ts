@@ -16,9 +16,9 @@ function permisosDe(nombre: string): Permiso[] {
 }
 
 describe("catálogo de permisos", () => {
-  it("tiene los 12 permisos de la sección 3, sin repetidos", () => {
-    expect(TODOS_LOS_PERMISOS).toHaveLength(12);
-    expect(new Set(TODOS_LOS_PERMISOS).size).toBe(12);
+  it("tiene los 12 permisos de la sección 3 más enviar_cupones (fase 12), sin repetidos", () => {
+    expect(TODOS_LOS_PERMISOS).toHaveLength(13);
+    expect(new Set(TODOS_LOS_PERMISOS).size).toBe(13);
   });
 
   it("cada permiso tiene descripción", () => {
@@ -43,7 +43,7 @@ describe("roles iniciales", () => {
 
   it("Gerente tiene todo menos sincronizar, usuarios, roles y tokens", () => {
     const gerente = permisosDe("Gerente");
-    expect(gerente).toHaveLength(8);
+    expect(gerente).toHaveLength(9); // los 8 del PDF + enviar_cupones
     for (const prohibido of [
       PERMISOS.EJECUTAR_SINCRONIZACION,
       PERMISOS.GESTIONAR_USUARIOS,
