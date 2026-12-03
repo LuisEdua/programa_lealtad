@@ -14,6 +14,7 @@ export async function register() {
     await asegurarAdminInicial();
   } catch (error) {
     // Un problema aquí (por ejemplo, la base caída) no debe impedir que la app arranque.
-    console.error("Admin inicial: falló la revisión", error instanceof Error ? error.message : "");
+    const { errorParaLog } = await import("@/lib/error-seguro");
+    console.error("Admin inicial: falló la revisión:", errorParaLog(error));
   }
 }

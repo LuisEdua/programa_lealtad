@@ -13,7 +13,6 @@
  * - Administrador: siempre recibe todos los permisos (si se agrega uno nuevo
  *   al catálogo, el administrador lo obtiene al volver a correr el seed).
  */
-import { Pool } from "@neondatabase/serverless";
 import { inArray } from "drizzle-orm";
 import { drizzle, type NeonDatabase } from "drizzle-orm/neon-serverless";
 import {
@@ -21,6 +20,8 @@ import {
   ROLES_INICIALES,
   TODOS_LOS_PERMISOS,
 } from "../modules/permisos/catalogo.ts";
+import { errorParaLog } from "../lib/error-seguro.ts";
+import { crearPool } from "./pool.ts";
 import * as schema from "./schema.ts";
 
 type Db = NeonDatabase<typeof schema>;
@@ -80,9 +81,12 @@ if (import.meta.main) {
     process.exit(1);
   }
 
-  const pool = new Pool({ connectionString: url });
+  const pool = crearPool(url);
   try {
     await sembrarPermisosYRoles(drizzle({ client: pool, schema }));
+  } catch (error) {
+    console.error("Seed falló:", errorParaLog(error)); // sin la contraseña de la base
+    process.exitCode = 1;
   } finally {
     await pool.end(); // cerrar la conexión para que el proceso termine
   }

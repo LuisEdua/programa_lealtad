@@ -68,7 +68,7 @@ Para probar el portal, abre un cliente en el panel → **Generar acceso**. Luego
 | `npm run dev` | Servidor de desarrollo |
 | `npm test` | Pruebas (Vitest), sin base de datos |
 | `npm run typecheck` | Revisión de tipos |
-| `npm run build` | Build de producción |
+| `npm run build` | Build de producción. **En Vercel** (`VERCEL=1`) antes aplica las migraciones y el seed (`src/db/preparar-despliegue.ts`); en tu máquina no toca la base |
 | `npm run db:generate` | Genera una migración nueva a partir de `src/db/schema.ts` |
 | `npm run db:migrate` | Aplica las migraciones de `drizzle/` |
 | `npm run db:seed` | Roles iniciales con sus permisos |

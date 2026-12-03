@@ -10,7 +10,6 @@
  * El enlace del correo usa APP_URL (por defecto http://localhost:3000).
  * Requiere haber corrido antes `npm run db:migrate` y `npm run db:seed`.
  */
-import { Pool } from "@neondatabase/serverless";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { parseArgs } from "node:util";
@@ -19,6 +18,8 @@ import { enviarCorreo } from "../modules/correo/brevo.ts";
 import { correoUsuarioNuevo } from "../modules/correo/plantillas.ts";
 import { urlDeLaApp } from "../modules/correo/url-app.ts";
 import { ROL_ADMINISTRADOR } from "../modules/permisos/catalogo.ts";
+import { errorParaLog } from "../lib/error-seguro.ts";
+import { crearPool } from "./pool.ts";
 import * as schema from "./schema.ts";
 
 const { values } = parseArgs({
@@ -42,7 +43,7 @@ if (!process.env.DATABASE_URL) {
   process.exit(1);
 }
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = crearPool(process.env.DATABASE_URL);
 const db = drizzle({ client: pool, schema });
 
 try {
@@ -95,7 +96,7 @@ try {
     console.log(`Contraseña temporal (se muestra solo esta vez): ${temporal}\n`);
   }
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(errorParaLog(error)); // sin la contraseña de la base
   process.exitCode = 1;
 } finally {
   await pool.end();

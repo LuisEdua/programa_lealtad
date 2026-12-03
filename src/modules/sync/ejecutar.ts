@@ -11,6 +11,7 @@
  * Primero se descarga todo y después se escribe: si la descarga falla a la mitad,
  * la base queda exactamente como estaba.
  */
+import { errorParaLog } from "@/lib/error-seguro";
 import { and, eq, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { syncRuns } from "@/db/schema";
@@ -128,7 +129,7 @@ export async function ejecutarSincronizacion(opciones: {
       error: error instanceof ErrorFuente ? error.message : "Error inesperado al sincronizar",
       limiteFakeApi: cliente.limite,
     };
-    if (!(error instanceof ErrorFuente)) console.error("Sincronización fallida", error);
+    if (!(error instanceof ErrorFuente)) console.error("Sincronización fallida:", errorParaLog(error));
   }
 
   // 5. Cerrar la corrida.

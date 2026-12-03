@@ -99,7 +99,7 @@ Con Brevo configurado y `npm run dev`:
 
 ### Lo que ya se verificó
 
-- **356 pruebas en verde** (8 del administrador inicial: crear, ya existe, sin variables, sin Brevo, sin rol, correo fallido que se deshace sin imprimir la contraseña, y dos instancias a la vez) (con `APP_URL`: diagonal final, puerto, sin valor y 4 valores inválidos), `typecheck` y `build` sin errores. Nuevas:
+- **359 pruebas en verde** (3 de `errorParaLog`; 8 del administrador inicial: crear, ya existe, sin variables, sin Brevo, sin rol, correo fallido que se deshace sin imprimir la contraseña, y dos instancias a la vez) (con `APP_URL`: diagonal final, puerto, sin valor y 4 valores inválidos), `typecheck` y `build` sin errores. Nuevas:
   - Brevo con `fetch` simulado: el formato exacto de la petición y la key en el header; sin configuración
     no llama; un error 401 devuelve el motivo y el log no contiene ni la key ni el contenido; sin conexión
     o por tiempo no lanza.
@@ -112,6 +112,18 @@ Con Brevo configurado y `npm run dev`:
   - las pantallas muestran el aviso.
 - **Arranque real** con `next start`: con Brevo desactivado, la app avisa "falta configurar Brevo" y no crea nada; con un usuario que ya existe, no hace nada ni envía correo.
 - **Falta:** un envío real. Necesita tu API key y un remitente verificado en Brevo.
+
+## Base de producción lista en cada deploy
+
+- `npm run build` = `node src/db/preparar-despliegue.ts && next build`. El script solo actúa en Vercel (`VERCEL=1`):
+  aplica migraciones pendientes y corre el seed. Sin `DATABASE_URL` se omite; si falla, el deploy se cancela.
+- Probado contra una base vacía de Neon con `VERCEL=1`: primer deploy (16 tablas, 4 migraciones, 3 roles), segundo
+  deploy sin cambios, Preview sin base (se omite), y `drizzle-kit migrate` después no vuelve a aplicar nada.
+- **Fuga corregida en logs:** al probar una conexión fallida, Node imprimía el error completo con la URL de la base y
+  su contraseña. Ahora todo pool se crea con `crearPool` (`src/db/pool.ts`), que atiende los errores de conexión, y los
+  errores se registran con `errorParaLog` (`src/lib/error-seguro.ts`), también en las respuestas 500 y la
+  sincronización. Comprobado: seed, crear-admin y preparar-despliegue con una contraseña falsa terminan con error
+  y la contraseña no aparece en la salida.
 
 ## Conceptos que aparecen
 

@@ -1,6 +1,6 @@
-import { Pool } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { leerVariable } from "@/lib/env";
+import { crearPool } from "./pool";
 import * as schema from "./schema";
 
 /**
@@ -11,7 +11,7 @@ import * as schema from "./schema";
  * Node 22+ ya trae WebSocket, así que no hace falta configurar nada más.
  */
 function crearDb() {
-  const pool = new Pool({ connectionString: leerVariable("DATABASE_URL") });
+  const pool = crearPool(leerVariable("DATABASE_URL"));
   return drizzle({ client: pool, schema });
 }
 

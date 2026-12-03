@@ -33,19 +33,25 @@ producción: tiene datos de las pruebas.
   - Vercel agrega solo `DATABASE_URL`, que es la que usa el código, y otras como `DATABASE_URL_UNPOOLED`, `PGHOST` y `POSTGRES_URL`. Esas otras no se usan.
   - **No crees `DATABASE_URL` a mano antes de este paso**: si ya existe, la integración no puede agregarla.
   - Si te ofrece crear ramas de base para *Preview*, puedes dejarlo apagado: solo se evalúa producción.
-- [ ] Copia la URL: **Storage → tu base → .env.local → Show secret**, la línea `DATABASE_URL`. Es la conexión *pooled* (lleva `-pooler` en el host) y termina en `?sslmode=require`.
-- [ ] Desde tu máquina, apuntando a esa base sin guardarla en ningún archivo del repositorio, corre los tres comandos:
+- [ ] **Las tablas se crean solas en el siguiente deploy.** `npm run build` (lo que corre Vercel) ejecuta primero
+  `src/db/preparar-despliegue.ts`: aplica las migraciones que falten y corre el seed. Después de conectar la base,
+  haz **Deployments → … → Redeploy** y en el log del build busca:
 
-  ```bash
-  DATABASE_URL="postgresql://...-pooler...neon.tech/neondb?sslmode=require" npm run db:migrate
+  ```
+  Preparar base (production): aplicando migraciones...
+  Preparar base: corriendo el seed...
+  Preparar base: lista.
   ```
 
-  ```bash
-  DATABASE_URL="postgresql://...-pooler...neon.tech/neondb?sslmode=require" npm run db:seed
-  ```
+  - Si dice "no hay DATABASE_URL en este entorno", la base no está conectada a ese entorno (o la variable tiene un prefijo).
+  - Si una migración falla, el build falla y sigue en línea el deploy anterior.
+  - Solo pasa dentro de Vercel: en tu máquina `npm run build` no toca la base.
+  - Si prefieres hacerlo a mano, copia la URL (**Storage → tu base → .env.local → Show secret**) y corre
+    `DATABASE_URL="…" npm run db:migrate` y `DATABASE_URL="…" npm run db:seed`. Las dos formas usan la misma tabla de
+    control (`drizzle.__drizzle_migrations`), así que nunca aplican una migración dos veces.
 
 - [ ] **El administrador**, de una de dos formas:
-  - **Automático (recomendado):** en el paso 4 agrega `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`. Al arrancar, la app lo crea si no existe y le **envía la contraseña por correo**. Necesita Brevo configurado en Vercel. Si el correo no sale, no queda creado y se reintenta en el siguiente arranque; revisa **Logs** buscando "Admin inicial".
+  - **Automático (recomendado):** en el paso 4 agrega `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`. Al arrancar (después del deploy que creó las tablas), la app lo crea si no existe y le **envía la contraseña por correo**. Necesita Brevo configurado en Vercel. Si el correo no sale, no queda creado y se reintenta en el siguiente arranque; revisa **Logs** buscando "Admin inicial".
   - **Manual:**
 
     ```bash

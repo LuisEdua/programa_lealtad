@@ -1,6 +1,7 @@
 /**
  * Utilidades para las rutas de la API: errores de negocio y lectura del cuerpo.
  */
+import { errorParaLog } from "./error-seguro";
 import type { z } from "zod";
 
 /**
@@ -30,7 +31,7 @@ export function respuestaDeError(error: unknown): Response {
   if (esDuplicado(error)) {
     return Response.json({ error: "Ya existe un registro con ese valor" }, { status: 409 });
   }
-  console.error(error); // queda en los logs del servidor (nunca con secretos)
+  console.error(errorParaLog(error)); // a los logs, sin contraseñas ni parámetros de consultas
   return Response.json({ error: "Ocurrió un error inesperado" }, { status: 500 });
 }
 
