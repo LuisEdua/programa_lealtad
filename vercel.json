@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run typecheck && npm test && node src/db/preparar-despliegue.ts && npm run build",
   "crons": [
     {
       "path": "/api/cron/sync",

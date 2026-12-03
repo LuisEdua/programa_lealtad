@@ -17,7 +17,8 @@ Marca cada casilla al terminarla. Ninguna credencial de esta lista va en el repo
 
 - [ ] **Add New → Project** → importa el repositorio de GitHub.
   - **Project Name** define la dirección: `https://<nombre>.vercel.app`, si está libre. Ese es tu `APP_URL`.
-  - Framework: Next.js (se detecta solo). No hay que cambiar el comando de build.
+  - Framework: Next.js (se detecta solo). **No cambies el Build Command**: lo define `vercel.json` (typecheck → pruebas → preparar la base → `next build`). Si lo sobrescribes en el panel, se dejan de correr las pruebas y las migraciones.
+  - Si falla el typecheck o una prueba, el deploy se cancela antes de tocar la base y sigue en línea el anterior.
   - El primer deploy puede salir antes de tener base de datos: la app solo la usa al recibir peticiones.
 - [ ] **Settings → General → Node.js Version: 24.x.** `package.json` pide Node ≥ 24.2 (`engines`).
 
@@ -33,25 +34,30 @@ producción: tiene datos de las pruebas.
   - Vercel agrega solo `DATABASE_URL`, que es la que usa el código, y otras como `DATABASE_URL_UNPOOLED`, `PGHOST` y `POSTGRES_URL`. Esas otras no se usan.
   - **No crees `DATABASE_URL` a mano antes de este paso**: si ya existe, la integración no puede agregarla.
   - Si te ofrece crear ramas de base para *Preview*, puedes dejarlo apagado: solo se evalúa producción.
-- [ ] **Las tablas se crean solas en el siguiente deploy.** `npm run build` (lo que corre Vercel) ejecuta primero
-  `src/db/preparar-despliegue.ts`: aplica las migraciones que falten y corre el seed. Después de conectar la base,
+- [ ] **Las tablas se crean solas en el siguiente deploy.** El build de Vercel (`vercel.json`), después de pasar el
+  typecheck y las pruebas, ejecuta `src/db/preparar-despliegue.ts`: aplica las migraciones que falten y corre el seed. Después de conectar la base,
   haz **Deployments → … → Redeploy** y en el log del build busca:
 
   ```
   Preparar base (production): aplicando migraciones...
   Preparar base: corriendo el seed...
+  Preparar base: administrador inicial → creado
   Preparar base: lista.
   ```
 
+  El administrador inicial (`ADMIN_INICIAL_*`) también se crea en este paso si no existe, y su contraseña se le
+  envía por correo. Otros resultados posibles: `ya_existe`, `sin_configurar` (no pusiste las variables) o
+  `sin_correo` (falta Brevo). Si no se pudo crear, el deploy sigue y la app lo reintenta al arrancar.
+
   - Si dice "no hay DATABASE_URL en este entorno", la base no está conectada a ese entorno (o la variable tiene un prefijo).
   - Si una migración falla, el build falla y sigue en línea el deploy anterior.
-  - Solo pasa dentro de Vercel: en tu máquina `npm run build` no toca la base.
+  - Solo pasa dentro de Vercel: el script revisa `VERCEL=1`, así que en tu máquina no toca la base.
   - Si prefieres hacerlo a mano, copia la URL (**Storage → tu base → .env.local → Show secret**) y corre
     `DATABASE_URL="…" npm run db:migrate` y `DATABASE_URL="…" npm run db:seed`. Las dos formas usan la misma tabla de
     control (`drizzle.__drizzle_migrations`), así que nunca aplican una migración dos veces.
 
 - [ ] **El administrador**, de una de dos formas:
-  - **Automático (recomendado):** en el paso 4 agrega `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`. Al arrancar (después del deploy que creó las tablas), la app lo crea si no existe y le **envía la contraseña por correo**. Necesita Brevo configurado en Vercel. Si el correo no sale, no queda creado y se reintenta en el siguiente arranque; revisa **Logs** buscando "Admin inicial".
+  - **Automático (recomendado):** en el paso 4 agrega `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`. En el siguiente deploy, justo después de crear las tablas, se crea si no existe y se le **envía la contraseña por correo** (si ahí no se pudo, lo reintenta la app al arrancar). Necesita Brevo configurado en Vercel. Si el correo no sale, no queda creado y se reintenta en el siguiente arranque; revisa **Logs** buscando "Admin inicial".
   - **Manual:**
 
     ```bash

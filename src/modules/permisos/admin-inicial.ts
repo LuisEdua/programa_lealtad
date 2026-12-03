@@ -1,7 +1,11 @@
 /**
- * Administrador inicial automático: al arrancar el servidor (src/instrumentation.ts), si
- * ADMIN_INICIAL_EMAIL y ADMIN_INICIAL_NOMBRE están definidas y ese usuario no existe, se crea
- * con rol Administrador y una contraseña temporal que se ENVÍA POR CORREO.
+ * Administrador inicial automático: si ADMIN_INICIAL_EMAIL y ADMIN_INICIAL_NOMBRE están
+ * definidas y ese usuario no existe, se crea con rol Administrador y una contraseña temporal
+ * que se ENVÍA POR CORREO. Se revisa en dos momentos:
+ * - en cada deploy de Vercel, justo después de migrar y sembrar (src/db/preparar-despliegue.ts);
+ * - al arrancar el servidor (src/instrumentation.ts), por si el deploy no pudo crearlo.
+ *
+ * Imports relativos con ".ts" (sin alias "@/") porque el script del deploy lo ejecuta Node directo.
  *
  * La contraseña nunca se imprime: al arrancar no hay pantalla, y los logs no son lugar para
  * secretos. Por eso:
@@ -13,13 +17,14 @@
  */
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "@/db";
-import { auditLog, internalUsers, roles } from "@/db/schema";
-import { generarContrasenaTemporal, hashContrasena } from "@/modules/auth/contrasenas";
-import { correoConfigurado, enviarCorreo } from "@/modules/correo/brevo";
-import { correoUsuarioNuevo } from "@/modules/correo/plantillas";
-import { urlDeLaApp } from "@/modules/correo/url-app";
-import { ROL_ADMINISTRADOR } from "./catalogo";
+import type { NeonDatabase } from "drizzle-orm/neon-serverless";
+import type * as schema from "../../db/schema.ts";
+import { auditLog, internalUsers, roles } from "../../db/schema.ts";
+import { generarContrasenaTemporal, hashContrasena } from "../auth/contrasenas.ts";
+import { correoConfigurado, enviarCorreo } from "../correo/brevo.ts";
+import { correoUsuarioNuevo } from "../correo/plantillas.ts";
+import { urlDeLaApp } from "../correo/url-app.ts";
+import { ROL_ADMINISTRADOR } from "./catalogo.ts";
 
 const esquema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(255)),
@@ -44,7 +49,8 @@ export function leerConfigAdminInicial(env: Record<string, string | undefined>) 
   return r.success ? r.data : ("invalido" as const);
 }
 
-export async function asegurarAdminInicial(): Promise<ResultadoAdminInicial> {
+/** `db`: la conexión de la app (getDb()) o la que abre el script del deploy. */
+export async function asegurarAdminInicial(db: NeonDatabase<typeof schema>): Promise<ResultadoAdminInicial> {
   const config = leerConfigAdminInicial(process.env);
   if (config === null) return "sin_configurar";
   if (config === "invalido") {
@@ -52,7 +58,6 @@ export async function asegurarAdminInicial(): Promise<ResultadoAdminInicial> {
     return "invalido";
   }
 
-  const db = getDb();
   const [existe] = await db
     .select({ id: internalUsers.id })
     .from(internalUsers)

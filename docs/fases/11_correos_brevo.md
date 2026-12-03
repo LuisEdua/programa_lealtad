@@ -21,9 +21,16 @@
 
 ## Administrador inicial automático
 
-Con `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`, al arrancar cada instancia del servidor
-(`src/instrumentation.ts` → `register()`) la app revisa si ese usuario existe. Si no existe, lo crea como
-Administrador y le envía su contraseña temporal por correo.
+Con `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_NOMBRE`, la app revisa si ese usuario existe en dos momentos:
+
+1. **En cada deploy de Vercel**, justo después de migrar y sembrar (`src/db/preparar-despliegue.ts`).
+2. **Al arrancar cada instancia del servidor** (`src/instrumentation.ts` → `register()`), por si el deploy no pudo.
+
+Si no existe, lo crea como Administrador y le envía su contraseña temporal por correo. El módulo recibe la conexión
+como parámetro y usa imports relativos con `.ts`, para que lo pueda ejecutar Node directo desde el script del deploy.
+
+**En local** el paso del deploy no corre (el script solo actúa en Vercel), así que el administrador se crea al
+arrancar `npm run dev`, siempre que `.env.local` tenga `ADMIN_INICIAL_*` y la base ya tenga tablas y roles.
 
 | Situación | Qué pasa |
 |---|---|
@@ -115,8 +122,20 @@ Con Brevo configurado y `npm run dev`:
 
 ## Base de producción lista en cada deploy
 
-- `npm run build` = `node src/db/preparar-despliegue.ts && next build`. El script solo actúa en Vercel (`VERCEL=1`):
-  aplica migraciones pendientes y corre el seed. Sin `DATABASE_URL` se omite; si falla, el deploy se cancela.
+- El build de Vercel está escrito en `vercel.json` (`buildCommand`), así queda en el repositorio y no en el panel:
+
+  ```
+  npm run typecheck && npm test && node src/db/preparar-despliegue.ts && npm run build
+  ```
+
+  Cada `&&` solo sigue si el paso anterior terminó bien. Si falla el typecheck o **una sola prueba**, el deploy se
+  cancela **antes de tocar la base**. Las pruebas no necesitan variables de entorno (comprobado sin ninguna: 359 pasan).
+- `preparar-despliegue.ts` solo actúa en Vercel (`VERCEL=1`): aplica migraciones pendientes, corre el seed y crea el
+  administrador inicial. Sin `DATABASE_URL` se omite; si una migración falla, el deploy se cancela.
+- `npm run build` sigue siendo solo `next build`. Se usa `npm run build` y no `next build` a secas porque fuera de
+  los scripts de npm `next` no está en el PATH (`sh: next: command not found`).
+- Probado el comando completo sin variables de entorno: termina bien; con una prueba que falla a propósito, termina
+  con error y no llega ni a preparar la base ni a compilar.
 - Probado contra una base vacía de Neon con `VERCEL=1`: primer deploy (16 tablas, 4 migraciones, 3 roles), segundo
   deploy sin cambios, Preview sin base (se omite), y `drizzle-kit migrate` después no vuelve a aplicar nada.
 - **Fuga corregida en logs:** al probar una conexión fallida, Node imprimía el error completo con la URL de la base y
