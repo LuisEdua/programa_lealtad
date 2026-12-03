@@ -421,6 +421,19 @@ button.secundario:hover:not(:disabled),
   min-width: 240px;
 }
 
+/* Envío de cupones de regalo (listas de riesgo y cumpleaños) */
+.envio-cupones {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  background: var(--marca-suave);
+  border: 1px solid var(--marca-clara);
+  border-radius: var(--radio);
+}
+
 .acciones {
   display: flex;
   gap: 0.5rem;

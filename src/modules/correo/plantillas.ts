@@ -68,3 +68,46 @@ export function correoAccesoPortal(d: DatosAcceso & { esNuevo: boolean }): Corre
       : "Se generó una nueva contraseña temporal para tu cuenta del portal. La anterior ya no sirve.",
   );
 }
+
+type DatosCupon = {
+  nombre: string;
+  email: string;
+  origen: "riesgo" | "cumpleanos";
+  recompensa: string; // nombre del descuento en el catálogo
+  descuento: string; // "15% de descuento · compra mínima $500.00"
+  codigo: string;
+  venceEl: string; // YYYY-MM-DD
+  urlPortal: string;
+};
+
+/** Correo con un cupón de regalo (clientes en riesgo o de cumpleaños). */
+export function correoCuponRegalo(d: DatosCupon): Correo {
+  const asunto = d.origen === "cumpleanos" ? "¡Feliz cumpleaños! Tienes un cupón de regalo" : "Te extrañamos: tienes un cupón de regalo";
+  const intro =
+    d.origen === "cumpleanos"
+      ? "Para celebrar tu cumpleaños te regalamos este cupón."
+      : "Hace tiempo que no te vemos y queremos darte la bienvenida de regreso con este cupón.";
+
+  const texto = [
+    `Hola, ${d.nombre}:`,
+    "",
+    intro,
+    "",
+    `${d.recompensa}: ${d.descuento}`,
+    `Código: ${d.codigo}`,
+    `Válido hasta el ${d.venceEl}.`,
+    "",
+    `También lo ves en tu portal: ${d.urlPortal}`,
+  ].join("\n");
+
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a;max-width:520px">
+  <p>Hola, ${escaparHtml(d.nombre)}:</p>
+  <p>${escaparHtml(intro)}</p>
+  <p><strong>${escaparHtml(d.recompensa)}</strong><br>${escaparHtml(d.descuento)}</p>
+  <p><code style="font-size:20px;background:#f1f5f9;padding:6px 10px;border-radius:6px">${escaparHtml(d.codigo)}</code></p>
+  <p style="color:#64748b">Válido hasta el ${escaparHtml(d.venceEl)}.</p>
+  <p><a href="${escaparHtml(d.urlPortal)}" style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;display:inline-block">Ver mi portal</a></p>
+</div>`;
+
+  return { para: { email: d.email, nombre: d.nombre }, asunto, html, texto };
+}

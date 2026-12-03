@@ -66,20 +66,23 @@ const RUTAS: { nombre: string; permiso: Permiso; metodo: string; llamar: Llamada
 // Fase 12: la importación y el envío de regalos se simulan (no hay base ni fakeapi en las pruebas).
 const fase12 = vi.hoisted(() => ({
   importar: async (): Promise<unknown> => ({ descargados: 0, nuevos: 0, yaExistian: 0, descartados: 0, requests: 0 }),
-  regalosPedidos: [] as { origen: string; rewardId: number; clientIds: number[] }[],
+  regalosPedidos: [] as { origen: string; rewardId: number; lista: { id: number }[]; seleccion: number[] | null; enviarCorreo: boolean }[],
 }));
 vi.mock("@/lib/auditoria", () => ({ registrarAuditoria: async () => undefined }));
 vi.mock("@/modules/recompensas/importar-productos", () => ({ importarProductos: () => fase12.importar() }));
 vi.mock("@/modules/recompensas/regalos", () => ({
   ORIGENES_REGALO: ["riesgo", "cumpleanos"],
-  enviarCuponesDeRegalo: async (d: { origen: string; rewardId: number; clientIds: number[] }) => {
+  enviarCuponesDeRegalo: async (d: (typeof fase12.regalosPedidos)[number]) => {
     fase12.regalosPedidos.push(d);
-    return { recompensa: "X", enLista: d.clientIds.length, enviados: d.clientIds.length, omitidos: 0, venceEl: null };
+    return { recompensa: "X", enviados: 0, yaRecibieron: 0, fueraDeLista: 0, venceEl: null, correos: null };
   },
 }));
 vi.mock("@/modules/clientes/consultas", () => ({
-  listarEnRiesgo: async () => [{ id: 7 }, { id: 8 }],
-  listarCumpleanos: async () => [{ id: 9 }],
+  listarEnRiesgo: async () => [
+    { id: 7, name: "A", email: "a@x.com" },
+    { id: 8, name: "B", email: "b@x.com" },
+  ],
+  listarCumpleanos: async () => [{ id: 9, name: "C", email: "c@x.com" }],
   ventanaDeCumpleanos: () => ({ desde: "2026-12-03", hasta: "2027-01-03" }),
 }));
 
@@ -276,20 +279,34 @@ describe("POST /api/panel/cupones/regalo: la lista la arma el servidor (fase 12)
     sesion.usuario = usuarioDeRol([PERMISOS.ENVIAR_CUPONES]);
   });
 
-  it("riesgo: envía a los clientes de listarEnRiesgo", async () => {
-    const r = await regalo.POST(conCuerpo({ lista: "riesgo", rewardId: 3 }), ctx);
+  it("a todos: la lista es la de listarEnRiesgo, sin selección y sin correo por defecto", async () => {
+    const r = await regalo.POST(conCuerpo({ lista: "riesgo", rewardId: 3, destinatarios: "todos" }), ctx);
     expect(r.status).toBe(200);
-    expect(fase12.regalosPedidos).toEqual([{ origen: "riesgo", rewardId: 3, clientIds: [7, 8] }]);
+    const pedido = fase12.regalosPedidos[0]!;
+    expect(pedido.lista.map((c) => c.id)).toEqual([7, 8]);
+    expect(pedido.seleccion).toBeNull();
+    expect(pedido.enviarCorreo).toBe(false);
   });
 
-  it("cumpleaños: envía a los clientes de listarCumpleanos", async () => {
-    await regalo.POST(conCuerpo({ lista: "cumpleanos", vista: "corte", rewardId: 3 }), ctx);
-    expect(fase12.regalosPedidos[0]?.clientIds).toEqual([9]);
+  it("seleccionados y con correo: la selección viaja aparte de la lista del servidor", async () => {
+    const cuerpo = { lista: "cumpleanos", vista: "corte", rewardId: 3, destinatarios: [9, 777], enviarCorreo: true };
+    await regalo.POST(conCuerpo(cuerpo), ctx);
+    const pedido = fase12.regalosPedidos[0]!;
+    expect(pedido.lista.map((c) => c.id)).toEqual([9]); // la lista sigue siendo la del servidor
+    expect(pedido.seleccion).toEqual([9, 777]); // planearRegalos ignora el 777
+    expect(pedido.enviarCorreo).toBe(true);
   });
 
-  it("no acepta ids de clientes en el cuerpo (400) ni una lista desconocida", async () => {
-    expect((await regalo.POST(conCuerpo({ lista: "riesgo", rewardId: 3, clientIds: [1] }), ctx)).status).toBe(400);
-    expect((await regalo.POST(conCuerpo({ lista: "todos", rewardId: 3 }), ctx)).status).toBe(400);
+  it("400 con campos de más, lista desconocida, sin destinatarios o selección vacía", async () => {
+    for (const cuerpo of [
+      { lista: "riesgo", rewardId: 3, destinatarios: "todos", clientIds: [1] },
+      { lista: "todos", rewardId: 3, destinatarios: "todos" },
+      { lista: "riesgo", rewardId: 3 },
+      { lista: "riesgo", rewardId: 3, destinatarios: [] },
+      { lista: "riesgo", rewardId: 3, destinatarios: [0] },
+    ]) {
+      expect((await regalo.POST(conCuerpo(cuerpo), ctx)).status).toBe(400);
+    }
     expect(fase12.regalosPedidos).toHaveLength(0);
   });
 });

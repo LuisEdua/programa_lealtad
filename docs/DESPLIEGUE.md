@@ -99,7 +99,7 @@ Sustituye `https://<tu-app>.vercel.app` por tu URL.
 - [ ] **En riesgo**: 279 (12 páginas). **Cumpleaños → pestaña "Al corte del PDF"**: 15. La pestaña "Próximo mes" depende de la fecha de hoy.
 - [ ] **Recompensas → Importar productos de fakeapi.dev** (fase 12): 1,000 nuevos, inactivos. Activa los que quieras ofrecer.
 - [ ] **Roles → Gerente**: agrégale el permiso "Enviar cupones de regalo" (en una base que ya existe, el seed solo se lo da al Administrador).
-- [ ] Con un descuento activo, **En riesgo → Enviar a los 279** y revisa en Vercel *Logs* las líneas "Cupón de regalo". Un segundo envío debe omitirlos.
+- [ ] Con un descuento activo, en **En riesgo** selecciona 2 o 3 clientes → **Enviar cupones**. Su fila debe decir "Enviado el …" y en Vercel *Logs* deben aparecer las líneas "Cupón de regalo". Si no ves el recuadro de envío, la pantalla te dice si a tu rol le falta el permiso.
 - [ ] **Settings → Cron Jobs → Run** (botón de Vercel): crea otra corrida con origen `cron` y 0 cambios en puntos (idempotente).
 - [ ] El cron rechaza a extraños. Debe responder **401**:
 
