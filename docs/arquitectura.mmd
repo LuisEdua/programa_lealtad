@@ -1,56 +1,68 @@
 flowchart LR
-    subgraph Usuarios
-        EQ["Equipo interno"]
-        CL["Clientes del portal"]
-        EV["Evaluador / integraciones"]
+    subgraph Personas
+        EQ["Equipo interno<br/>Administrador · Gerente · Atención"]
+        CL["Clientes de la tienda"]
+        EV["Evaluador"]
     end
 
-    subgraph APP["Next.js en Vercel (monolito modular)"]
-        subgraph WEB["Interfaz"]
-            PANEL["Panel interno"]
-            PORTAL["Portal del cliente"]
+    subgraph VERCEL["Vercel Hobby · una app Next.js 16 (monolito modular)"]
+        subgraph PAGINAS["Páginas (React Server Components)"]
+            PANEL["/panel/*<br/>panel interno"]
+            PORTAL["/portal/*<br/>portal del cliente"]
         end
 
-        subgraph MOD["Módulos de dominio"]
-            AUTH["Auth y permisos<br/>sesiones, roles, 403"]
-            PUNTOS["Puntos y niveles<br/>reglas de la sección 4"]
-            CANJES["Recompensas y canjes<br/>transacciones"]
-            SYNC["Sincronización<br/>paginación, 429, idempotente"]
+        subgraph API["Route handlers"]
+            APANEL["/api/auth/* · /api/panel/*<br/>cookie sesion_panel + permiso (403)"]
+            APORTAL["/api/portal/*<br/>cookie sesion_portal"]
+            VAL["/api/fidelizacion/*<br/>Bearer token + CORS"]
+            CRON["/api/cron/sync<br/>Bearer CRON_SECRET"]
         end
 
-        subgraph ENDP["Endpoints"]
-            VAL["/api/fidelizacion/*<br/>Bearer + CORS"]
-            CRON["/api/cron/sync<br/>CRON_SECRET"]
+        subgraph MOD["src/modules"]
+            AUTH["auth · permisos · portal<br/>sesiones, roles, guardas"]
+            CLI["clientes<br/>consultas de lectura"]
+            PUNTOS["puntos<br/>reglas puras de la sección 4"]
+            REC["recompensas<br/>canje en transacción"]
+            SYNC["sync<br/>paginación, 429, idempotente"]
+            VALM["validacion<br/>formato de la sección 6"]
+            MAIL["correo<br/>contraseñas temporales"]
         end
     end
 
-    VC["Vercel Cron<br/>(diario)"]
-    FAKE["fakeapi.dev<br/>/users, /orders, /payments"]
-    DB[("Base de datos en línea<br/>Neon o Supabase")]
-    STORE["Almacenamiento de fotos<br/>Supabase Storage o Vercel Blob"]
+    VC["Vercel Cron<br/>diario 12:00 UTC"]
+    FAKE["fakeapi.dev<br/>/users · /orders · /payments"]
+    DB[("Neon Postgres<br/>Drizzle ORM")]
+    BLOB["Vercel Blob<br/>fotos de recompensas"]
+    BREVO["Brevo<br/>correos transaccionales"]
 
-    EQ -- "HTTPS + cookie de sesión" --> PANEL
-    CL -- "HTTPS + cookie de sesión" --> PORTAL
-    EV -- "HTTPS + Bearer token de API" --> VAL
-
+    EQ -- "HTTPS + cookie httpOnly" --> PANEL
+    EQ --> APANEL
+    CL -- "HTTPS + cookie httpOnly" --> PORTAL
+    CL --> APORTAL
+    EV -- "HTTPS + Authorization: Bearer" --> VAL
     VC -- "HTTPS + CRON_SECRET" --> CRON
-    CRON --> SYNC
 
     PANEL --> AUTH
+    PANEL --> CLI
     PORTAL --> AUTH
-    PANEL --> CANJES
-    PORTAL --> CANJES
-    PANEL -- "sincronización manual (con permiso)" --> SYNC
-    PANEL -- "fotos" --> STORE
-
-    VAL --> AUTH
-    VAL --> PUNTOS
+    PORTAL --> REC
+    APANEL --> AUTH
+    APANEL --> REC
+    APANEL -- "botón Sincronizar" --> SYNC
+    APORTAL --> AUTH
+    APORTAL --> REC
+    VAL --> VALM
+    VALM --> CLI
+    CRON --> SYNC
     SYNC --> PUNTOS
-    CANJES --> PUNTOS
 
-    SYNC -- "HTTPS + Bearer API key" --> FAKE
+    SYNC -- "HTTPS + FAKEAPI_KEY (solo servidor)" --> FAKE
+    REC -- "put / del (BLOB_READ_WRITE_TOKEN)" --> BLOB
+    APANEL --> MAIL
+    MAIL -- "HTTPS + BREVO_API_KEY (solo servidor)" --> BREVO
+    PORTAL -. "el navegador carga la foto pública" .-> BLOB
 
     AUTH -- "SQL" --> DB
-    PUNTOS -- "SQL" --> DB
-    CANJES -- "SQL con transacciones" --> DB
-    SYNC -- "SQL con transacciones" --> DB
+    CLI -- "SQL" --> DB
+    REC -- "SQL: transacción + FOR UPDATE" --> DB
+    SYNC -- "SQL: una transacción por corrida" --> DB

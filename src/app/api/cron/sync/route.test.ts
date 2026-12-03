@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // La sincronización real se reemplaza: aquí solo probamos la protección con CRON_SECRET.
 const ejecutar = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/sync/ejecutar", () => ({ ejecutarSincronizacion: ejecutar }));
+vi.mock("@/modules/clientes/api-clientes", () => ({
+  PAGINA_INICIAL: { page: 1, perPage: 100 },
+  clientesParaApi: async () => ({ data: [], meta: { total: 0, page: 1, per_page: 100, total_pages: 0, has_more: false } }),
+}));
 
 const SECRETO = "s".repeat(40); // valor de prueba, no es un secreto real
 process.env.CRON_SECRET = SECRETO;
@@ -34,6 +38,7 @@ describe("GET /api/cron/sync", () => {
     const r = await GET(peticion(`Bearer ${SECRETO}`));
     expect(r.status).toBe(200);
     expect(ejecutar).toHaveBeenCalledWith({ origen: "cron" });
+    expect((await r.json()).clientes.meta.page).toBe(1); // página 1 de clientes ya recalculados
   });
 
   it("si la sincronización falla responde 502", async () => {

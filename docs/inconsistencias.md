@@ -23,7 +23,7 @@ y con key (fase 4).
 | 3 | `/orders` vs `/payments` | **Tipos mezclados en montos**: `orders.total` llega como texto (`"91.55"`); `payments.amount` como número, a veces entero (`41` registros) y a veces decimal. | todos | Se aceptan número o texto numérico y se convierten a número (Zod). |
 | 4 | `/payments` | `paid_at = null`. Coincide exactamente con los pagos `failed`. | 485 | La fecha del pago es `created_at` cuando `paid_at` es null (regla del PDF). |
 | 5 | `/orders`, `/payments` | Fechas **posteriores al corte** (hora de México). | 10 pedidos, 15 pagos | Se guardan con su `local_date`; las reglas de puntos las ignoran. |
-| 6 | `/orders`, `/payments` | Fechas del **1 de mayo en UTC que en México siguen siendo 30 de abril** (ej. `2026-05-01T05:28:14+00:00` → 2026-04-30 23:28 en UTC−6). | 2 pedidos, 2 pagos | Cuentan dentro del corte. Son casos de prueba de la fase 5. |
+| 6 | `/orders`, `/payments` | Fechas del **1 de mayo en UTC que en México siguen siendo 30 de abril** (ej. `2026-05-01T05:28:14+00:00` → 2026-04-30 23:28 en UTC−6). | 2 pedidos, 2 pagos | Cuentan dentro del corte. Verificado en la fase 5: el pago 2231 (`2026-05-01T03:19:41Z`) da sus puntos. |
 | 7 | `/users` | Clientes **creados después del corte** (`created_at` hasta 2026-05-02). | algunos | Se guardan. El PDF solo pide ignorar pagos y pedidos posteriores al corte. |
 | 8 | `/users` | `dob` trae hora (`"1980-06-06T00:00:00.000000Z"`). | 1,000 | Se toman los primeros 10 caracteres, sin convertir zona (regla del PDF). |
 | 9 | `/orders` | No trae moneda; `total` no dice en qué moneda está. | 3,047 | `orders.currency = null`. El gasto se calcula con pagos, no con pedidos. |

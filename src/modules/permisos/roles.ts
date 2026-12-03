@@ -5,7 +5,7 @@
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { internalUsers, permissions, rolePermissions, roles } from "@/db/schema";
+import { internalUsers, rolePermissions, roles } from "@/db/schema";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { ErrorDeNegocio } from "@/lib/http";
 import type { UsuarioActual } from "./acceso";
@@ -30,32 +30,22 @@ export async function listarRoles() {
     .from(roles)
     .orderBy(asc(roles.id));
   const asignaciones = await db
-    .select({ roleId: rolePermissions.roleId, name: permissions.name })
-    .from(rolePermissions)
-    .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId));
+    .select({ roleId: rolePermissions.roleId, name: rolePermissions.permission })
+    .from(rolePermissions);
   const usuarios = await db
     .select({ roleId: internalUsers.roleId, total: count() })
     .from(internalUsers)
     .groupBy(internalUsers.roleId);
 
+  // Solo se muestran los permisos que siguen en la lista del código.
+  const validos = new Set<string>(TODOS_LOS_PERMISOS);
   return lista.map((rol) => ({
     ...rol,
-    permisos: asignaciones.filter((a) => a.roleId === rol.id).map((a) => a.name as Permiso),
+    permisos: asignaciones
+      .filter((a) => a.roleId === rol.id && validos.has(a.name))
+      .map((a) => a.name as Permiso),
     usuarios: usuarios.find((u) => u.roleId === rol.id)?.total ?? 0,
   }));
-}
-
-/** Mapa nombre de permiso → id en la base. */
-async function idsDePermisos(db: Db | Tx, nombres: Permiso[]): Promise<number[]> {
-  if (nombres.length === 0) return [];
-  const filas = await db
-    .select({ id: permissions.id })
-    .from(permissions)
-    .where(inArray(permissions.name, nombres));
-  if (filas.length !== new Set(nombres).size) {
-    throw new ErrorDeNegocio("Hay permisos que no existen en la base. Corre npm run db:seed", 500);
-  }
-  return filas.map((f) => f.id);
 }
 
 async function exigirNombreLibre(db: Db | Tx, nombre: string, exceptoId?: number) {
@@ -70,11 +60,11 @@ export async function crearRol(datos: z.infer<typeof esquemaRol>, actor: Usuario
       .insert(roles)
       .values({ name: datos.name, description: datos.description ?? null })
       .returning({ id: roles.id });
-    const ids = await idsDePermisos(tx, datos.permisos);
-    if (ids.length > 0) {
+    const permisos = [...new Set(datos.permisos)];
+    if (permisos.length > 0) {
       await tx
         .insert(rolePermissions)
-        .values(ids.map((permissionId) => ({ roleId: rol!.id, permissionId, assignedBy: actor.id })));
+        .values(permisos.map((permission) => ({ roleId: rol!.id, permission, assignedBy: actor.id })));
     }
     return rol!.id;
   });
@@ -92,8 +82,9 @@ export async function crearRol(datos: z.infer<typeof esquemaRol>, actor: Usuario
 
 /**
  * Edita nombre, descripción y permisos de un rol. La regla del último rol con
- * "gestionar_roles" se revisa en una transacción que bloquea la fila de ese
- * permiso (FOR UPDATE), para que dos cambios simultáneos no la burlen.
+ * "gestionar_roles" se revisa en una transacción que bloquea (FOR UPDATE) las
+ * asignaciones de ese permiso: si dos personas se lo quitan a la vez a roles
+ * distintos, la segunda espera y cuenta con lo que dejó la primera.
  */
 export async function editarRol(
   id: number,
@@ -102,12 +93,12 @@ export async function editarRol(
   ip: string | null,
 ) {
   const cambios = await getDb().transaction(async (tx) => {
-    const [permisoRoles] = await tx
-      .select({ id: permissions.id })
-      .from(permissions)
-      .where(eq(permissions.name, PERMISOS.GESTIONAR_ROLES))
+    // Roles que hoy tienen "gestionar_roles", bloqueados hasta el final de la transacción.
+    const conGestion = await tx
+      .select({ roleId: rolePermissions.roleId })
+      .from(rolePermissions)
+      .where(eq(rolePermissions.permission, PERMISOS.GESTIONAR_ROLES))
       .for("update");
-    if (!permisoRoles) throw new ErrorDeNegocio("Falta el catálogo de permisos. Corre npm run db:seed", 500);
 
     const [rol] = await tx
       .select({ name: roles.name, isSystem: roles.isSystem })
@@ -123,28 +114,23 @@ export async function editarRol(
     await exigirNombreLibre(tx, datos.name, id);
 
     const actuales = await tx
-      .select({ permissionId: rolePermissions.permissionId })
+      .select({ permission: rolePermissions.permission })
       .from(rolePermissions)
       .where(eq(rolePermissions.roleId, id));
-    const actualesIds = new Set(actuales.map((a) => a.permissionId));
-    const nuevosIds = new Set(await idsDePermisos(tx, datos.permisos));
-
-    const [conteo] = await tx
-      .select({ total: count() })
-      .from(rolePermissions)
-      .where(eq(rolePermissions.permissionId, permisoRoles.id));
-    const rolesConPermiso = conteo?.total ?? 0;
+    const antes = new Set(actuales.map((a) => a.permission));
+    const despues = new Set<string>(datos.permisos);
 
     const problema = reglaUltimoRolConGestionDeRoles({
-      rolesConPermiso,
-      loTenia: actualesIds.has(permisoRoles.id),
-      loTendra: nuevosIds.has(permisoRoles.id),
+      rolesConPermiso: conGestion.length,
+      loTenia: antes.has(PERMISOS.GESTIONAR_ROLES),
+      loTendra: despues.has(PERMISOS.GESTIONAR_ROLES),
     });
     if (problema) throw new ErrorDeNegocio(problema, 409);
 
     // Solo se tocan las diferencias: los permisos que se quedan conservan su historial.
-    const quitar = [...actualesIds].filter((p) => !nuevosIds.has(p));
-    const agregar = [...nuevosIds].filter((p) => !actualesIds.has(p));
+    // (Si un permiso ya no está en la lista del código, también se quita aquí.)
+    const quitar = [...antes].filter((p) => !despues.has(p));
+    const agregar = [...despues].filter((p) => !antes.has(p));
 
     await tx
       .update(roles)
@@ -153,12 +139,12 @@ export async function editarRol(
     if (quitar.length > 0) {
       await tx
         .delete(rolePermissions)
-        .where(and(eq(rolePermissions.roleId, id), inArray(rolePermissions.permissionId, quitar)));
+        .where(and(eq(rolePermissions.roleId, id), inArray(rolePermissions.permission, quitar)));
     }
     if (agregar.length > 0) {
       await tx
         .insert(rolePermissions)
-        .values(agregar.map((permissionId) => ({ roleId: id, permissionId, assignedBy: actor.id })));
+        .values(agregar.map((permission) => ({ roleId: id, permission, assignedBy: actor.id })));
     }
     return { quitados: quitar.length, agregados: agregar.length };
   });

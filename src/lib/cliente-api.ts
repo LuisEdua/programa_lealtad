@@ -6,7 +6,7 @@ export type RespuestaApi<T> = { ok: true; datos: T } | { ok: false; error: strin
 
 export async function llamarApi<T = unknown>(
   url: string,
-  metodo: "POST" | "PUT" | "PATCH" | "DELETE",
+  metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   cuerpo?: unknown,
 ): Promise<RespuestaApi<T>> {
   try {

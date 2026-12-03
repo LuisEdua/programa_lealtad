@@ -26,7 +26,7 @@ Además existe un tercer "actor": el **evaluador**, que llama a los endpoints co
 
 ## Modelo de datos (de `modelo_datos.png`)
 
-- Acceso: `internal_users`, `roles`, `permissions`, `role_permissions`, `sessions`, `login_attempts`,
+- Acceso: `internal_users`, `roles`, `role_permissions` (los permisos son una lista en el código), `sessions`, `login_attempts`,
   `api_tokens`, `audit_log`.
 - Datos de la fuente: `clients`, `orders`, `payments` (el `id` es el mismo que en fakeapi.dev).
 - Lealtad: `point_movements` (historial con `UNIQUE (type, reference)`), `sync_runs`.

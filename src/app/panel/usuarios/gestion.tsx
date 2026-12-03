@@ -15,10 +15,18 @@ type Usuario = {
   mustChangePassword: boolean;
 };
 type Rol = { id: number; name: string };
+// Respuesta al crear o restablecer: si el correo salió, la contraseña NO viene (ya la tiene el usuario).
+type Entrega = { correoEnviado: true } | { correoEnviado: false; contrasenaTemporal: string; motivoCorreo?: string };
 
-export function GestionUsuarios(props: { usuarios: Usuario[]; roles: Rol[]; idActual: number }) {
+export function GestionUsuarios(props: {
+  usuarios: Usuario[];
+  roles: Rol[];
+  idActual: number;
+  correoDisponible: boolean;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [mensaje, setMensaje] = useState<{ clase: "exito" | "aviso"; texto: string } | null>(null);
   const [secreto, setSecreto] = useState<{ titulo: string; valor: string } | null>(null);
 
   // Ejecuta una llamada a la API, muestra el error si lo hay y recarga los datos.
@@ -35,35 +43,60 @@ export function GestionUsuarios(props: { usuarios: Usuario[]; roles: Rol[]; idAc
 
   async function crear(evento: React.FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    setMensaje(null);
     const formulario = evento.currentTarget;
     const form = new FormData(formulario);
     const datos = await ejecutar(
-      llamarApi<{ contrasenaTemporal: string }>("/api/panel/usuarios", "POST", {
+      llamarApi<Entrega>("/api/panel/usuarios", "POST", {
         email: form.get("email"),
         name: form.get("name"),
         roleId: Number(form.get("roleId")),
       }),
     );
-    if (datos) {
-      formulario.reset();
-      setSecreto({ titulo: `Contraseña temporal de ${form.get("email")}`, valor: datos.contrasenaTemporal });
+    if (!datos) return;
+    formulario.reset();
+    mostrarEntrega(datos, String(form.get("email")), "Usuario creado.");
+  }
+
+  // Si el correo salió, solo se avisa; si no, la contraseña se muestra una vez (con el motivo, si falló).
+  function mostrarEntrega(datos: Entrega, correo: string, hecho: string) {
+    if (datos.correoEnviado) {
+      setMensaje({ clase: "exito", texto: `${hecho} La contraseña temporal se envió a ${correo}.` });
+      return;
     }
+    if (datos.motivoCorreo) {
+      setMensaje({
+        clase: "aviso",
+        texto: `${hecho} No se pudo enviar el correo (${datos.motivoCorreo}). Entrégale la contraseña tú.`,
+      });
+    }
+    setSecreto({ titulo: `Contraseña temporal de ${correo}`, valor: datos.contrasenaTemporal });
   }
 
   async function restablecer(u: Usuario) {
-    if (!confirm(`¿Generar una nueva contraseña temporal para ${u.email}? La actual dejará de servir.`)) return;
-    const datos = await ejecutar(
-      llamarApi<{ contrasenaTemporal: string }>(`/api/panel/usuarios/${u.id}/restablecer`, "POST"),
-    );
-    if (datos) setSecreto({ titulo: `Nueva contraseña temporal de ${u.email}`, valor: datos.contrasenaTemporal });
+    const aviso = props.correoDisponible ? " Se enviará a su correo." : "";
+    if (!confirm(`¿Generar una nueva contraseña temporal para ${u.email}? La actual dejará de servir.${aviso}`)) return;
+    setMensaje(null);
+    const datos = await ejecutar(llamarApi<Entrega>(`/api/panel/usuarios/${u.id}/restablecer`, "POST"));
+    if (datos) mostrarEntrega(datos, u.email, "Contraseña restablecida.");
   }
 
   return (
     <>
       {secreto && <SecretoUnaVez {...secreto} alCerrar={() => setSecreto(null)} />}
       {error && <p className="error" role="alert">{error}</p>}
+      {mensaje && (
+        <p className={mensaje.clase} role="status">
+          {mensaje.texto}
+        </p>
+      )}
 
       <h2>Nuevo usuario</h2>
+      <p className="sutil">
+        {props.correoDisponible
+          ? "La contraseña temporal (al crear o restablecer) se enviará al correo del usuario."
+          : "El envío de correos no está configurado: la contraseña temporal se mostrará aquí una sola vez."}
+      </p>
       <form onSubmit={crear} className="fila-formulario">
         <input name="name" placeholder="Nombre" required />
         <input name="email" type="email" placeholder="Correo" required />

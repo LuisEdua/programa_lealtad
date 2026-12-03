@@ -3,8 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-// Formulario de login. Manda los datos a /api/auth/login, que pone la cookie de sesión.
-export function FormularioLogin() {
+// Formulario de login. Lo usan el panel (/api/auth/login) y el portal (/api/portal/login):
+// la API pone la cookie de sesión y responde si hay que cambiar la contraseña.
+export function FormularioLogin({
+  api = "/api/auth/login",
+  destino = "/panel",
+  destinoCambio = "/panel/cambiar-contrasena",
+}: {
+  api?: string;
+  destino?: string;
+  destinoCambio?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -15,7 +24,7 @@ export function FormularioLogin() {
     setError(null);
 
     const form = new FormData(evento.currentTarget);
-    const respuesta = await fetch("/api/auth/login", {
+    const respuesta = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
@@ -27,7 +36,7 @@ export function FormularioLogin() {
       setError(datos.error ?? "No se pudo iniciar sesión");
       return;
     }
-    router.replace(datos.debeCambiar ? "/panel/cambiar-contrasena" : "/panel");
+    router.replace(datos.debeCambiar ? destinoCambio : destino);
     router.refresh();
   }
 

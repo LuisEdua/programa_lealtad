@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 
-export function BotonSalir() {
+// Lo usan el panel y el portal; cambia la API y a dónde ir después.
+export function BotonSalir({ api = "/api/auth/logout", destino = "/login" }: { api?: string; destino?: string }) {
   const router = useRouter();
 
   async function salir() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
+    await fetch(api, { method: "POST" });
+    router.replace(destino);
     router.refresh();
   }
 

@@ -155,8 +155,9 @@ export async function restablecerContrasenaUsuario(id: number, actor: UsuarioAct
     .update(internalUsers)
     .set({ passwordHash: await hashContrasena(contrasenaTemporal), mustChangePassword: true })
     .where(eq(internalUsers.id, id))
-    .returning({ id: internalUsers.id });
-  if (actualizados.length === 0) throw new ErrorDeNegocio("Usuario no encontrado", 404);
+    .returning({ id: internalUsers.id, email: internalUsers.email, name: internalUsers.name });
+  const usuario = actualizados[0];
+  if (!usuario) throw new ErrorDeNegocio("Usuario no encontrado", 404);
 
   await revocarSesionesDeCuenta("internal", id);
   await registrarAuditoria({
@@ -166,5 +167,5 @@ export async function restablecerContrasenaUsuario(id: number, actor: UsuarioAct
     target: `internal_user:${id}`,
     ip,
   });
-  return { contrasenaTemporal };
+  return { contrasenaTemporal, usuario: { email: usuario.email, name: usuario.name } };
 }

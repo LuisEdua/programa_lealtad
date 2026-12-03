@@ -15,6 +15,20 @@
       "when": 1796255036305,
       "tag": "0001_sync_una_en_curso",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796267235927,
+      "tag": "0002_portal_sin_contador",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796280325614,
+      "tag": "0003_permisos_en_codigo",
+      "breakpoints": true
     }
   ]
 }

@@ -7,10 +7,21 @@ export default async function PaginaLogin() {
   if (await obtenerUsuarioActual()) redirect("/panel");
 
   return (
-    <main className="contenedor angosto">
-      <h1>Panel interno</h1>
-      <p>Inicia sesión con tu correo y contraseña.</p>
-      <FormularioLogin />
+    <main className="pantalla-login">
+      <div className="tarjeta angosto">
+        <div className="marca">
+          <span className="logo" aria-hidden>
+            ★
+          </span>
+          <span>
+            Programa de lealtad
+            <small>Panel interno</small>
+          </span>
+        </div>
+        <h1>Inicia sesión</h1>
+        <p className="sutil">Entra con tu correo y contraseña del equipo.</p>
+        <FormularioLogin />
+      </div>
     </main>
   );
 }

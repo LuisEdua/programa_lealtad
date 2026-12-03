@@ -1,3 +1,4 @@
+import { correoConfigurado } from "@/modules/correo/brevo";
 import { PERMISOS } from "@/modules/permisos/catalogo";
 import { requerirPermiso } from "@/modules/permisos/guardas";
 import { listarRoles } from "@/modules/permisos/roles";
@@ -15,6 +16,7 @@ export default async function PaginaUsuarios() {
         usuarios={usuarios}
         roles={roles.map((r) => ({ id: r.id, name: r.name }))}
         idActual={actual.id}
+        correoDisponible={correoConfigurado()}
       />
     </>
   );

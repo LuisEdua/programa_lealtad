@@ -1,0 +1,139 @@
+erDiagram
+    %% Acceso y seguridad
+    roles ||--o{ role_permissions : "tiene"
+    roles ||--o{ internal_users : "rol de"
+    internal_users |o--o{ role_permissions : "asignó"
+    internal_users ||--o{ api_tokens : "creó"
+    internal_users |o--o{ sync_runs : "lanzó (null = cron)"
+
+    %% Datos de la fuente
+    clients ||--o{ orders : "hizo"
+    clients ||--o{ payments : "pagó"
+    orders |o--o{ payments : "metadata.order_id"
+
+    %% Lealtad y portal
+    clients ||--o{ point_movements : "historial de puntos"
+    clients ||--|| portal_accounts : "cuenta del portal"
+    clients ||--o{ redemptions : "canjeó"
+    rewards ||--o{ redemptions : "se canjea en"
+    redemptions ||--o| coupons : "emite (descuentos)"
+
+    roles {
+        serial id PK
+        varchar name UK
+        boolean is_system
+    }
+    role_permissions {
+        int role_id PK,FK
+        varchar permission PK "nombre de la lista del código"
+        int assigned_by FK
+    }
+    internal_users {
+        serial id PK
+        varchar email UK
+        varchar password_hash "bcrypt"
+        int role_id FK
+        boolean is_active
+        boolean must_change_password
+    }
+    sessions {
+        varchar id PK "SHA-256 del token"
+        varchar account_type "internal | portal"
+        int account_id
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    login_attempts {
+        bigserial id PK
+        varchar email
+        varchar account_type
+        boolean succeeded
+        timestamptz blocked_until
+    }
+    audit_log {
+        bigserial id PK
+        varchar actor_type
+        int actor_id
+        varchar action
+        jsonb detail
+    }
+    api_tokens {
+        serial id PK
+        varchar token_hash UK "SHA-256"
+        int created_by FK
+        timestamptz revoked_at
+        timestamptz last_used_at
+    }
+    sync_runs {
+        bigserial id PK
+        varchar source "cron | manual"
+        int started_by FK
+        int requests
+        varchar status "running | success | partial | failed"
+        jsonb summary
+    }
+    clients {
+        int id PK "id de /users"
+        varchar email
+        date dob
+        varchar level "caché"
+        int points "caché: ganados"
+        numeric spend_12m "caché"
+        date last_activity_date "caché"
+    }
+    orders {
+        int id PK "id de /orders"
+        int client_id FK
+        varchar status
+        varchar payment_status
+        date local_date "UTC-6"
+    }
+    payments {
+        int id PK "id de /payments"
+        int client_id FK
+        int order_id FK
+        numeric amount
+        varchar currency
+        numeric mxn_amount "null si moneda no soportada"
+        varchar status
+        date local_date "UTC-6"
+    }
+    point_movements {
+        bigserial id PK
+        int client_id FK
+        date date
+        varchar type "pago | reembolso | bono_orden_entregada | canje | devolucion"
+        varchar reference "UNIQUE con type"
+        int points
+    }
+    portal_accounts {
+        serial id PK
+        int client_id FK,UK
+        varchar status "no_access | active"
+        varchar password_hash
+        boolean must_change_password
+    }
+    rewards {
+        serial id PK
+        varchar type "product | discount"
+        int points_required
+        int stock "null = ilimitado"
+        varchar min_level
+        int per_client_limit
+        boolean is_active
+        text photo_url "Vercel Blob"
+    }
+    redemptions {
+        serial id PK
+        int client_id FK
+        int reward_id FK
+        int points
+        varchar status "pending | delivered | cancelled | coupon_issued"
+    }
+    coupons {
+        serial id PK
+        int redemption_id FK,UK
+        varchar code UK "LEAL-XXXX-XXXX"
+        varchar status "active | used | expired | cancelled"
+        date expires_at
+    }

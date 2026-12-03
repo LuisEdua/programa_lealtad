@@ -7,7 +7,7 @@ export default async function PaginaCambiarContrasena() {
   const usuario = await requerirUsuario({ permitirCambioPendiente: true });
 
   return (
-    <div className="angosto">
+    <div className="tarjeta angosto">
       <h1>Cambiar contraseña</h1>
       {usuario.mustChangePassword && (
         <p className="aviso">Antes de continuar debes cambiar tu contraseña temporal.</p>

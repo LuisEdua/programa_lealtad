@@ -1,6 +1,7 @@
 import { leerVariable } from "@/lib/env";
 import { respuestaDeError } from "@/lib/http";
 import { secretosIguales } from "@/lib/secretos";
+import { clientesParaApi, PAGINA_INICIAL } from "@/modules/clientes/api-clientes";
 import { ejecutarSincronizacion } from "@/modules/sync/ejecutar";
 
 // Vercel Hobby permite hasta 300 segundos por función.
@@ -19,7 +20,9 @@ export async function GET(req: Request) {
 
   try {
     const resultado = await ejecutarSincronizacion({ origen: "cron" });
-    return Response.json(resultado, { status: resultado.status === "success" ? 200 : 502 });
+    if (resultado.status !== "success") return Response.json(resultado, { status: 502 });
+    // Igual que el botón del panel: página 1 de los clientes con los puntos recién calculados.
+    return Response.json({ ...resultado, clientes: await clientesParaApi(PAGINA_INICIAL, true) });
   } catch (error) {
     return respuestaDeError(error); // 409 si ya hay una en curso
   }

@@ -1,130 +1,424 @@
-/* Estilos globales mínimos. Sin frameworks de CSS. */
+/*
+ * Estilos de toda la app. CSS simple, sin frameworks.
+ * Los colores viven en variables (:root) para cambiarlos en un solo lugar.
+ */
+:root {
+  --marca: #0f766e;
+  --marca-oscura: #115e59;
+  --marca-clara: #ccfbf1;
+  --marca-suave: #f0fdfa;
+  --texto: #0f172a;
+  --texto-suave: #64748b;
+  --borde: #e2e8f0;
+  --fondo: #f1f5f9;
+  --superficie: #ffffff;
+  --peligro: #b91c1c;
+  --peligro-suave: #fee2e2;
+  --exito: #047857;
+  --exito-suave: #d1fae5;
+  --alerta-suave: #fef3c7;
+  --radio: 12px;
+  --sombra: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 16px rgb(15 23 42 / 0.06);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #1f2937;
-  background: #f9fafb;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.25rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 2rem 0 0.75rem;
+}
+
+a {
+  color: var(--marca);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.sutil,
+small {
+  color: var(--texto-suave);
+}
+
+.sutil {
+  margin: 0;
+}
+
+/* ───────────── Marco del panel: barra lateral + contenido ───────────── */
+
+.app {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 100vh;
+}
+
+.lateral {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem;
+  background: linear-gradient(180deg, #0f2f2c 0%, #134e4a 100%);
+  color: #e2e8f0;
+  overflow-y: auto;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.marca small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.lateral .marca small {
+  color: #99f6e4;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2dd4bf, #f59e0b);
+  color: #ffffff;
+  font-size: 1.2rem;
+  box-shadow: 0 4px 12px rgb(45 212 191 / 0.35);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+}
+
+.menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: #cbd5e1;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.menu a:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #ffffff;
+}
+
+.menu a.activa {
+  background: rgb(45 212 191 / 0.18);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #2dd4bf;
+}
+
+.icono {
+  width: 1.2rem;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.lateral .usuario {
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.usuario small {
+  display: block;
+  font-weight: 400;
+}
+
+.lateral .usuario small {
+  color: #94a3b8;
+}
+
+.lateral .usuario button {
+  width: 100%;
+  background: rgb(255 255 255 / 0.1);
+  color: #e2e8f0;
+}
+
+.lateral .usuario button:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--marca-clara);
+  color: var(--marca-oscura);
+  font-weight: 700;
+}
+
+.contenido {
+  min-width: 0; /* deja que las tablas anchas se desplacen en vez de estirar la columna */
+  padding: 2rem 2.5rem 3rem;
+  max-width: 1200px;
 }
 
 .contenedor {
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 2rem 1.25rem 3rem;
 }
 
-.angosto {
-  max-width: 420px;
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.encabezado h2 {
+  margin: 0;
+}
+
+/* Pestañas (por ejemplo, el periodo de Cumpleaños) */
+.pestanas {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.pestanas a {
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  color: var(--texto-suave);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.pestanas a:hover {
+  color: var(--texto);
+}
+
+.pestanas a.activa {
+  background: var(--marca);
+  color: #fff;
+}
+
+/* ───────────── Portal del cliente: barra superior ───────────── */
+
+.portal {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--marca-suave) 0, var(--fondo) 320px);
 }
 
 .barra {
   display: flex;
-  flex-wrap: wrap; /* en pantallas angostas el menú baja a otra línea */
-  gap: 1rem;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 1rem;
-  background: #ffffff;
-  border-bottom: 1px solid #e5e7eb;
+  gap: 1rem 2rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.02);
 }
+
+.barra .menu {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.barra .menu a {
+  color: var(--texto-suave);
+}
+
+.barra .menu a:hover {
+  background: var(--marca-suave);
+  color: var(--marca);
+}
+
+.barra .menu a.activa {
+  background: var(--marca-clara);
+  color: var(--marca-oscura);
+  box-shadow: none;
+}
+
+/* ───────────── Login y pantallas angostas ───────────── */
+
+.pantalla-login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 15% 20%, rgb(45 212 191 / 0.25), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgb(245 158 11 / 0.2), transparent 40%),
+    var(--fondo);
+}
+
+.angosto {
+  width: 100%;
+  max-width: 440px;
+  margin: 2rem auto;
+  padding: 2rem;
+}
+
+.pantalla-login .angosto {
+  margin: 0;
+}
+
+.angosto .marca {
+  margin-bottom: 1.5rem;
+}
+
+/* ───────────── Formularios y botones ───────────── */
 
 .formulario {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.9rem;
+  margin-top: 1rem;
 }
 
 .formulario label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  font-weight: 500;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
-input {
-  padding: 0.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+input,
+select,
+textarea {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
   font: inherit;
+  background: var(--superficie);
+  color: var(--texto);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-button {
-  padding: 0.5rem 1rem;
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--marca);
+  box-shadow: 0 0 0 3px rgb(15 118 110 / 0.15);
+}
+
+input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--marca);
+}
+
+button,
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.1rem;
   border: none;
-  border-radius: 6px;
-  background: #0f766e;
+  border-radius: 8px;
+  background: var(--marca);
   color: #ffffff;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, transform 0.05s;
 }
 
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-button.secundario {
-  background: #e5e7eb;
-  color: #1f2937;
-}
-
-.error {
-  color: #b91c1c;
-  margin: 0;
-}
-
-.aviso {
-  padding: 0.5rem 0.75rem;
-  background: #fef3c7;
-  border-radius: 6px;
-}
-
-.menu {
-  display: flex;
-  gap: 1rem;
-  flex: 1;
-}
-
-.menu a {
-  color: #0f766e;
+button:hover,
+.boton:hover {
+  background: var(--marca-oscura);
   text-decoration: none;
 }
 
-.fila-formulario {
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+button.secundario,
+.boton.secundario {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+}
+
+button.secundario:hover:not(:disabled),
+.boton.secundario:hover {
+  background: var(--fondo);
+}
+
+.fila-formulario,
+.busqueda {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
-select {
-  padding: 0.5rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font: inherit;
-  background: #ffffff;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: #ffffff;
-}
-
-th,
-td {
-  padding: 0.5rem;
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
-  vertical-align: middle;
-}
-
-tr.inactivo td {
-  color: #9ca3af;
+.busqueda input {
+  flex: 1;
+  min-width: 240px;
 }
 
 .acciones {
@@ -133,36 +427,64 @@ tr.inactivo td {
   flex-wrap: wrap;
 }
 
-.tarjeta {
-  padding: 1rem;
-  margin-bottom: 1rem;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-
 .casillas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 0.25rem 1rem;
+  gap: 0.35rem 1rem;
   margin-bottom: 1rem;
 }
 
-.casillas label {
+.casillas label,
+.casilla {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  font-weight: 500;
+}
+
+.casilla {
+  flex-direction: row !important;
+}
+
+/* ───────────── Mensajes ───────────── */
+
+.error {
+  margin: 0;
+  color: var(--peligro);
+  font-weight: 500;
+}
+
+.exito {
+  margin: 0;
+  color: var(--exito);
+  font-weight: 500;
+}
+
+.aviso {
+  padding: 0.7rem 1rem;
+  border-left: 4px solid #f59e0b;
+  border-radius: 8px;
+  background: var(--alerta-suave);
+}
+
+.vacio {
+  padding: 2rem;
+  text-align: center;
+  color: var(--texto-suave);
+  background: var(--superficie);
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
 }
 
 .secreto {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   margin-bottom: 1rem;
-  background: #ecfdf5;
+  background: var(--exito-suave);
   border: 1px solid #6ee7b7;
-  border-radius: 8px;
+  border-radius: var(--radio);
 }
 
 .secreto code {
@@ -174,9 +496,17 @@ tr.inactivo td {
   margin: 0;
 }
 
-.exito {
-  color: #047857;
-  margin: 0;
+.etiqueta {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.etiqueta.alerta {
+  background: var(--peligro-suave);
+  color: var(--peligro);
 }
 
 pre {
@@ -184,7 +514,366 @@ pre {
   max-height: 320px;
   overflow: auto;
   font-size: 0.8rem;
-  background: #f3f4f6;
-  padding: 0.5rem;
-  border-radius: 6px;
+  background: var(--fondo);
+  padding: 0.75rem;
+  border-radius: 8px;
+}
+
+details {
+  margin-top: 1.5rem;
+}
+
+details summary {
+  cursor: pointer;
+}
+
+/* ───────────── Tarjetas y cifras ───────────── */
+
+.tarjeta {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta h2:first-child {
+  margin-top: 0;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.cifras .tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* la etiqueta de nivel no se estira */
+  gap: 0.35rem;
+  margin-bottom: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.cifras .tarjeta > span:first-child {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.cifras strong {
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* Franja de color arriba de cada cifra según el nivel. */
+.cifra::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--marca);
+}
+
+.cifra-Bronce::before {
+  background: #d97706;
+}
+
+.cifra-Plata::before {
+  background: #94a3b8;
+}
+
+.cifra-Oro::before {
+  background: #eab308;
+}
+
+.cifra.destacada {
+  background: linear-gradient(135deg, var(--marca) 0%, #0d9488 100%);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.cifra.destacada::before {
+  display: none;
+}
+
+.cifras .cifra.destacada > span:first-child {
+  color: #ccfbf1;
+}
+
+/* ───────────── Tablas ───────────── */
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+/* Dentro de .tabla, el borde y la sombra los pone el contenedor (que además desplaza). */
+.tabla {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  overflow-x: auto;
+}
+
+.tabla table {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.tabla.desplazable {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+th,
+td {
+  padding: 0.7rem 0.9rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+  vertical-align: middle;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover td {
+  background: var(--marca-suave);
+}
+
+tr.inactivo td {
+  color: #94a3b8;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.negativo {
+  color: var(--peligro);
+}
+
+/* ───────────── Paginación ───────────── */
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.paginacion-resumen {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.paginacion-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.paginacion-botones a,
+.paginacion-botones span {
+  min-width: 2.2rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.paginacion-botones a {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  color: var(--texto);
+}
+
+.paginacion-botones a:hover {
+  border-color: var(--marca);
+  color: var(--marca);
+  text-decoration: none;
+}
+
+.paginacion-botones .actual {
+  background: var(--marca);
+  color: #ffffff;
+  border: 1px solid var(--marca);
+}
+
+.paginacion-botones .apagado {
+  color: #cbd5e1;
+  border: 1px solid var(--borde);
+}
+
+.paginacion-botones .hueco {
+  color: var(--texto-suave);
+  min-width: auto;
+}
+
+/* ───────────── Niveles y ranking ───────────── */
+
+.nivel {
+  display: inline-block;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.nivel-Bronce {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.nivel-Plata {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.nivel-Oro {
+  background: #fef08a;
+  color: #854d0e;
+}
+
+.lugar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.lugar-1 {
+  background: #fde047;
+  color: #713f12;
+}
+
+.lugar-2 {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.lugar-3 {
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+/* ───────────── Catálogo y portal ───────────── */
+
+.catalogo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.25rem;
+}
+
+.recompensa {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.recompensa:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.1);
+}
+
+.recompensa h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.recompensa p {
+  margin: 0;
+}
+
+.recompensa img,
+.sin-foto {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.sin-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-suave);
+}
+
+.motivo {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.miniatura {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* ───────────── Pantallas angostas ───────────── */
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .lateral {
+    position: static;
+    height: auto;
+    gap: 1rem;
+  }
+
+  .lateral .menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .contenido {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  /* Las tablas se desplazan de lado en lugar de salirse. */
+  table {
+    display: block;
+    overflow-x: auto;
+  }
 }

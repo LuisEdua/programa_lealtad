@@ -5,7 +5,7 @@
  *   2. Inserta la corrida en estado "running". El índice único parcial impide que
  *      haya dos a la vez: si ya hay una, responde 409.
  *   3. Descarga /users, /orders y /payments (todas las páginas).
- *   4. Normaliza y guarda todo en UNA transacción: o se guarda completo o nada.
+ *   4. Normaliza, guarda y recalcula los puntos en UNA transacción: o se guarda completo o nada.
  *   5. Cierra la corrida con fin, requests, resultado y resumen.
  *
  * Primero se descarga todo y después se escribe: si la descarga falla a la mitad,
@@ -18,6 +18,8 @@ import { registrarAuditoria } from "@/lib/auditoria";
 import { leerVariable } from "@/lib/env";
 import { ErrorDeNegocio } from "@/lib/http";
 import { ClienteFakeApi, ErrorFuente } from "./cliente-fakeapi";
+import { recalcularLealtad } from "@/modules/puntos/recalcular";
+import { vencerCupones } from "@/modules/recompensas/canje";
 import { guardarDatos } from "./guardar";
 import { normalizarTodo } from "./normalizar";
 
@@ -93,8 +95,14 @@ export async function ejecutarSincronizacion(opciones: {
 
     // 4. Normalizar y guardar en una sola transacción.
     const normalizado = normalizarTodo(crudos);
-    const escritos = await db.transaction((tx) => guardarDatos(tx, normalizado));
-    // Fase 5: aquí se recalculan los movimientos de puntos y las cachés de cada cliente.
+    // En la misma transacción se recalculan los puntos: nunca quedan datos nuevos con puntos viejos.
+    const { escritos, recalculo } = await db.transaction(async (tx) => ({
+      escritos: await guardarDatos(tx, normalizado),
+      recalculo: await recalcularLealtad(tx),
+    }));
+
+    // Los cupones activos cuya fecha ya pasó quedan "expired" (no devuelven puntos).
+    const cuponesVencidos = await vencerCupones();
 
     status = "success";
     resumen = {
@@ -105,6 +113,8 @@ export async function ejecutarSincronizacion(opciones: {
         pagos: normalizado.pagos.length,
       },
       insertadosOActualizados: escritos,
+      puntos: recalculo,
+      cuponesVencidos,
       descartados: normalizado.reporte.descartados,
       corregidos: normalizado.reporte.corregidos,
       ejemplos: normalizado.reporte.ejemplos,

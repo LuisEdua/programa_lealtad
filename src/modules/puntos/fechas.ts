@@ -43,3 +43,11 @@ export function fechaDeCalendario(texto: unknown): string | null {
   const prueba = new Date(`${fecha}T00:00:00Z`);
   return !Number.isNaN(prueba.getTime()) && prueba.toISOString().slice(0, 10) === fecha ? fecha : null;
 }
+
+/**
+ * Hoy en México ("YYYY-MM-DD"). Solo para canjes y cupones, que pasan en el presente;
+ * las reglas de puntos de la sección 4 usan siempre FECHA_CORTE.
+ */
+export function hoyEnMexico(ahora: Date = new Date()): string {
+  return fechaLocalMexico(ahora);
+}

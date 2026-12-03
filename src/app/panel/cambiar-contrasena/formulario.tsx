@@ -3,7 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function FormularioCambio() {
+// Lo usan el panel y el portal; cambia la API y a dónde ir después.
+export function FormularioCambio({
+  api = "/api/auth/cambiar-contrasena",
+  destino = "/panel",
+}: {
+  api?: string;
+  destino?: string;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -18,7 +25,7 @@ export function FormularioCambio() {
 
     setEnviando(true);
     setError(null);
-    const respuesta = await fetch("/api/auth/cambiar-contrasena", {
+    const respuesta = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ actual: form.get("actual"), nueva: form.get("nueva") }),
@@ -30,7 +37,7 @@ export function FormularioCambio() {
       setError(datos.error ?? "No se pudo cambiar la contraseña");
       return;
     }
-    router.replace("/panel");
+    router.replace(destino);
     router.refresh();
   }
 

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/db";
-import { internalUsers, permissions, rolePermissions, roles } from "@/db/schema";
+import { internalUsers, rolePermissions, roles } from "@/db/schema";
 import { leerSesion } from "@/modules/auth/sesiones";
 import { TODOS_LOS_PERMISOS, type Permiso } from "./catalogo";
 import type { UsuarioActual } from "./acceso";
@@ -37,9 +37,8 @@ export const obtenerUsuarioActual = cache(async (): Promise<UsuarioActual | null
   if (!usuario || !usuario.isActive) return null;
 
   const filas = await db
-    .select({ name: permissions.name })
+    .select({ name: rolePermissions.permission })
     .from(rolePermissions)
-    .innerJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
     .where(eq(rolePermissions.roleId, usuario.roleId));
 
   // Solo cuentan los permisos que existen en el catálogo del código.

@@ -9,21 +9,9 @@
  * - Canjes, cupones y movimientos de canje no se tocan aquí.
  */
 import { sql } from "drizzle-orm";
-import { getDb } from "@/db";
+import { enLotes, type Tx } from "@/db/lotes";
 import { clients, orders, payments, portalAccounts } from "@/db/schema";
 import type { ClienteNormalizado, PagoNormalizado, PedidoNormalizado } from "./normalizar";
-
-type Db = ReturnType<typeof getDb>;
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-
-// Postgres acepta hasta 65,535 parámetros por consulta; 500 filas por lote queda muy por debajo.
-const TAMANO_LOTE = 500;
-
-function enLotes<T>(filas: T[]): T[][] {
-  const lotes: T[][] = [];
-  for (let i = 0; i < filas.length; i += TAMANO_LOTE) lotes.push(filas.slice(i, i + TAMANO_LOTE));
-  return lotes;
-}
 
 export type ConteoEscritura = {
   clientes: number; // insertados o actualizados

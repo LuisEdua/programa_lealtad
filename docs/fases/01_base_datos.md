@@ -1,5 +1,8 @@
 # Fase 1 · Base de datos
 
+> **Cambio posterior (fase 10):** la tabla `permissions` se eliminó; los permisos son solo la lista del
+> código y `role_permissions` guarda su nombre. Hoy son 16 tablas. Ver `docs/fases/10_paginacion_diseno.md`.
+
 ## Qué se hizo
 
 1. Se pasó el diagrama `docs/referencia/modelo_datos.png` a texto: **`docs/schema.dbml`**. Ese archivo es
@@ -19,14 +22,14 @@
 | `drizzle/0000_inicial.sql` | La migración: el SQL que crea todo. Generada, no se edita a mano. |
 | `drizzle/meta/*` | Lo que Drizzle usa para saber qué cambió en la próxima migración. |
 | `src/modules/permisos/catalogo.ts` | Los 12 permisos (constante `PERMISOS`) y los 3 roles iniciales con sus permisos. |
-| `src/db/seed.ts` | Copia el catálogo a las tablas `permissions`, `roles` y `role_permissions`. |
-| `src/db/schema.test.ts` | Revisa que existan las 17 tablas, el `UNIQUE (type, reference)` y los CHECK clave. |
+| `src/db/seed.ts` | Crea los roles iniciales y les asigna sus permisos (por nombre) en `role_permissions`. Los permisos en sí no se guardan: son la lista del código. |
+| `src/db/schema.test.ts` | Revisa que existan las tablas (hoy 16), el `UNIQUE (type, reference)` y los CHECK clave. |
 | `src/modules/permisos/catalogo.test.ts` | Revisa los permisos de cada rol contra la tabla de la sección 3. |
 | `docs/inconsistencias.md` | Datos raros que ya se vieron en la fuente (se completa en la fase 4). |
 
 ### Grupos de tablas
 
-- **Acceso**: `internal_users`, `roles`, `permissions`, `role_permissions`, `sessions`, `login_attempts`,
+- **Acceso**: `internal_users`, `roles`, `role_permissions`, `sessions`, `login_attempts`,
   `api_tokens`, `audit_log`.
 - **Fuente**: `clients`, `orders`, `payments`. Su `id` es el mismo de fakeapi.dev (por eso es `integer` y
   no `serial`), y así un upsert por `id` nunca duplica.

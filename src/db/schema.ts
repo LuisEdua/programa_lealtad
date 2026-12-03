@@ -49,13 +49,6 @@ const dinero = (nombre: string) => numeric(nombre, { precision: 12, scale: 2 });
 
 // ───────────── Acceso y seguridad ─────────────
 
-export const permissions = pgTable("permissions", {
-  id: serial("id").primaryKey(),
-  name: varchar("name", { length: 255 }).notNull().unique(), // código fijo, ej. "ver_resumen"
-  description: varchar("description", { length: 255 }),
-  createdAt: creadoEn(),
-});
-
 export const roles = pgTable("roles", {
   id: serial("id").primaryKey(),
   name: varchar("name", { length: 255 }).notNull().unique(),
@@ -83,19 +76,20 @@ export const internalUsers = pgTable(
   (t) => [index("internal_users_role_id_idx").on(t.roleId)],
 );
 
+// Los permisos NO son una tabla: son la lista fija de src/modules/permisos/catalogo.ts.
+// Aquí solo se guarda qué permisos (por nombre) tiene cada rol. El código valida que el
+// nombre exista en la lista al guardar, y al leer ignora cualquiera que ya no esté.
 export const rolePermissions = pgTable(
   "role_permissions",
   {
     roleId: integer("role_id")
       .notNull()
       .references(() => roles.id, { onDelete: "cascade" }), // borrar un rol borra sus permisos
-    permissionId: integer("permission_id")
-      .notNull()
-      .references(() => permissions.id, { onDelete: "cascade" }),
+    permission: varchar("permission", { length: 50 }).notNull(), // ej. "ver_resumen"
     assignedBy: integer("assigned_by").references(() => internalUsers.id),
     createdAt: creadoEn(),
   },
-  (t) => [primaryKey({ columns: [t.roleId, t.permissionId] })],
+  (t) => [primaryKey({ columns: [t.roleId, t.permission] })],
 );
 
 export const sessions = pgTable(
@@ -311,8 +305,7 @@ export const portalAccounts = pgTable(
     passwordHash: varchar("password_hash", { length: 255 }),
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     passwordGeneratedAt: timestamp("password_generated_at", { withTimezone: true }),
-    failedAttempts: integer("failed_attempts").notNull().default(0),
-    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    // El bloqueo por intentos fallidos vive en login_attempts (igual que el panel).
     createdAt: creadoEn(),
     updatedAt: actualizadoEn(),
   },
@@ -323,7 +316,6 @@ export const portalAccounts = pgTable(
       "portal_accounts_password_check",
       sql`status = 'no_access' or password_hash is not null`,
     ),
-    check("portal_accounts_failed_attempts_check", sql`failed_attempts >= 0`),
   ],
 );
 

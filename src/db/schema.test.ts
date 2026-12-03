@@ -8,7 +8,7 @@ import * as schema from "./schema";
 const nombresDeChecks = (tabla: PgTable) => getTableConfig(tabla).checks.map((c) => c.name);
 
 describe("esquema", () => {
-  it("tiene las 17 tablas del modelo de datos", () => {
+  it("tiene las 16 tablas del modelo de datos (los permisos son una lista en el código)", () => {
     const tablas = Object.values(schema)
       .filter((v) => typeof v === "object" && v !== null && Symbol.for("drizzle:Name") in v)
       .map((t) => getTableConfig(t as PgTable).name)
@@ -16,7 +16,7 @@ describe("esquema", () => {
     expect(tablas).toEqual(
       [
         "api_tokens", "audit_log", "clients", "coupons", "internal_users", "login_attempts",
-        "orders", "payments", "permissions", "point_movements", "portal_accounts",
+        "orders", "payments", "point_movements", "portal_accounts",
         "redemptions", "rewards", "role_permissions", "roles", "sessions", "sync_runs",
       ],
     );
