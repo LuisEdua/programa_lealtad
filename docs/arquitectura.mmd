@@ -1,0 +1,56 @@
+flowchart LR
+    subgraph Usuarios
+        EQ["Equipo interno"]
+        CL["Clientes del portal"]
+        EV["Evaluador / integraciones"]
+    end
+
+    subgraph APP["Next.js en Vercel (monolito modular)"]
+        subgraph WEB["Interfaz"]
+            PANEL["Panel interno"]
+            PORTAL["Portal del cliente"]
+        end
+
+        subgraph MOD["Módulos de dominio"]
+            AUTH["Auth y permisos<br/>sesiones, roles, 403"]
+            PUNTOS["Puntos y niveles<br/>reglas de la sección 4"]
+            CANJES["Recompensas y canjes<br/>transacciones"]
+            SYNC["Sincronización<br/>paginación, 429, idempotente"]
+        end
+
+        subgraph ENDP["Endpoints"]
+            VAL["/api/fidelizacion/*<br/>Bearer + CORS"]
+            CRON["/api/cron/sync<br/>CRON_SECRET"]
+        end
+    end
+
+    VC["Vercel Cron<br/>(diario)"]
+    FAKE["fakeapi.dev<br/>/users, /orders, /payments"]
+    DB[("Base de datos en línea<br/>Neon o Supabase")]
+    STORE["Almacenamiento de fotos<br/>Supabase Storage o Vercel Blob"]
+
+    EQ -- "HTTPS + cookie de sesión" --> PANEL
+    CL -- "HTTPS + cookie de sesión" --> PORTAL
+    EV -- "HTTPS + Bearer token de API" --> VAL
+
+    VC -- "HTTPS + CRON_SECRET" --> CRON
+    CRON --> SYNC
+
+    PANEL --> AUTH
+    PORTAL --> AUTH
+    PANEL --> CANJES
+    PORTAL --> CANJES
+    PANEL -- "sincronización manual (con permiso)" --> SYNC
+    PANEL -- "fotos" --> STORE
+
+    VAL --> AUTH
+    VAL --> PUNTOS
+    SYNC --> PUNTOS
+    CANJES --> PUNTOS
+
+    SYNC -- "HTTPS + Bearer API key" --> FAKE
+
+    AUTH -- "SQL" --> DB
+    PUNTOS -- "SQL" --> DB
+    CANJES -- "SQL con transacciones" --> DB
+    SYNC -- "SQL con transacciones" --> DB

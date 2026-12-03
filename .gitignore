@@ -1,0 +1,23 @@
+# dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# variables de entorno: solo se sube .env.example
+.env
+.env.*
+!.env.example
+
+# Vercel
+.vercel/
+
+# pruebas y logs
+coverage/
+npm-debug.log*
+
+# sistema
+.DS_Store

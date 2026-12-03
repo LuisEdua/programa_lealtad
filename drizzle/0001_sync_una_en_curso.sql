@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "sync_runs_una_en_curso" ON "sync_runs" USING btree ("status") WHERE status = 'running';
